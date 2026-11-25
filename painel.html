@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="pt-BR" data-bs-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Painel | Reúne</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;700;800&family=Source+Sans+3:wght@400;600&display=swap" rel="stylesheet">
+  <link href="css/style.css" rel="stylesheet">
+  <link href="css/painel.css" rel="stylesheet">
+</head>
+<body>
+<div id="entrada" class="entrada" hidden>
+  <div class="entrada-caixa">
+    <h1 class="h3">Entrar no <span id="entEspaco"></span></h1>
+    <p class="apoio">Escolha como você vai usar o Reúne.</p>
+    <button class="btn btn-reune w-100 mb-3" id="entDono">Dono ou RH</button>
+    <div id="entGerente">
+      <label class="form-label" for="entSenha">Gerente: senha de acesso</label>
+      <div class="d-flex gap-2"><input class="form-control" id="entSenha" type="password" autocomplete="current-password"><button class="btn btn-outline-reune" id="entOk">Entrar</button></div>
+      <div class="text-danger small mt-2" id="entErro" role="alert"></div>
+    </div>
+  </div>
+</div>
+
+<header class="topo">
+  <button id="menuBtn" class="btn btn-outline-reune btn-sm d-lg-none" type="button" aria-label="Abrir menu">Menu</button>
+  <a class="brand" href="index.html">Reúne</a>
+  <span id="nomeEspaco" class="d-none d-md-inline apoio mb-0"></span>
+  <input id="busca" type="search" class="form-control busca" placeholder="Buscar em tudo" aria-label="Buscar em tudo">
+  <a href="#painel" class="btn btn-outline-reune btn-sm">Avisos <span class="badge text-bg-danger" id="nAvisos">0</span></a>
+  <button id="tema" class="btn btn-outline-reune btn-sm" type="button">Modo escuro</button>
+  <button id="sair" class="btn btn-outline-reune btn-sm" type="button">Sair</button>
+</header>
+<div class="app">
+  <nav id="menu" class="lateral" aria-label="Módulos"></nav>
+  <main id="conteudo" class="conteudo"></main>
+</div>
+
+<div class="modal fade" id="modal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-scrollable"><div class="modal-content">
+    <div class="modal-header"><h2 class="modal-title fs-5" id="mTitulo"></h2><button class="btn-close" data-bs-dismiss="modal" aria-label="Fechar"></button></div>
+    <div class="modal-body" id="mCorpo"></div>
+    <div class="modal-footer"><button class="btn btn-outline-reune" data-bs-dismiss="modal">Cancelar</button><button class="btn btn-reune" id="mSalvar">Salvar</button></div>
+  </div></div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script src="js/script.js"></script>
+<script src="js/painel.js"></script>
+</body>
+</html>

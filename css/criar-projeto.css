@@ -1,0 +1,50 @@
+/* Fundo suave com a cor de destaque */
+body{background:radial-gradient(circle at top,color-mix(in srgb,var(--acao) 10%,var(--bg)),var(--bg) 55%) fixed}
+
+/* Estrutura */
+.assistente{max-width:46rem;padding:2.5rem 1rem 4rem}
+.progresso{height:8px;background:var(--borda);border-radius:99px;overflow:hidden}
+#barra{height:100%;width:25%;background:linear-gradient(90deg,var(--acao),var(--primaria));border-radius:99px;transition:width .35s ease}
+.passo-texto{margin:.9rem 0 1.25rem;color:var(--texto-suave);font-size:.95rem;font-weight:600}
+
+/* Cartão do formulário */
+#formProjeto{background:var(--superficie);border:1px solid var(--borda);border-radius:18px;padding:clamp(1.25rem,4vw,2.5rem);box-shadow:0 24px 50px -30px rgba(31,58,95,.5)}
+.etapa{display:none}
+.etapa.ativa{display:block;animation:entrar .3s ease}
+@keyframes entrar{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.etapa h1{font-size:clamp(1.7rem,4vw,2.3rem);font-weight:800;margin-bottom:.4rem}
+.apoio{color:var(--texto-suave);margin-bottom:1.75rem}
+
+/* Campos */
+.form-label{font-weight:600;margin-bottom:.4rem}
+.form-control,.form-select{background-color:var(--bg);color:var(--texto);border:2px solid var(--borda);border-radius:10px;padding:.7rem .9rem}
+.form-control:focus,.form-select:focus{background-color:var(--superficie);color:var(--texto);border-color:var(--acao);box-shadow:0 0 0 .25rem rgba(31,158,143,.2)}
+.form-control::placeholder{color:var(--texto-suave);opacity:.7}
+
+/* Botões de navegação */
+#formProjeto > .d-flex:last-child{border-top:1px solid var(--borda);padding-top:1.5rem;margin-top:2rem!important}
+#voltar,#avancar{padding:.65rem 1.6rem}
+
+/* Cartões de módulos */
+.cartao-modulo{display:block;height:100%;cursor:pointer}
+.cartao-modulo input{position:absolute;opacity:0}
+.cartao-modulo .corpo{display:block;position:relative;height:100%;background:var(--bg);border:2px solid var(--borda);border-left:8px solid var(--c);border-radius:12px;padding:1rem 2.4rem 1rem 1.1rem;transition:transform .15s,border-color .15s,background .15s}
+.cartao-modulo:hover .corpo{transform:translateY(-2px);border-color:var(--c)}
+.cartao-modulo input:checked + .corpo{border-color:var(--c);background:color-mix(in srgb,var(--c) 10%,var(--superficie))}
+.cartao-modulo input:checked + .corpo::after{content:"✓";position:absolute;top:.7rem;right:.9rem;color:var(--c);font-weight:800;font-size:1.2rem}
+.cartao-modulo input:focus-visible + .corpo{outline:3px solid var(--acao);outline-offset:2px}
+.cartao-modulo b{font-family:var(--fonte-titulo);font-size:1.1rem}
+.cartao-modulo small{display:block;margin-top:.25rem;color:var(--texto-suave)}
+.sugerido{display:inline-block;margin-left:.5rem;padding:.05rem .55rem;border-radius:99px;font-size:.75rem;font-weight:600;background:var(--acao);color:#fff}
+
+/* Cores */
+.cores{display:flex;flex-wrap:wrap;gap:.75rem}
+.cores label{cursor:pointer;margin:0}
+.cores input{position:absolute;opacity:0}
+.cores span{display:block;width:2.6rem;height:2.6rem;border-radius:50%;background:var(--c);border:3px solid var(--superficie);box-shadow:0 0 0 2px var(--borda);transition:transform .15s}
+.cores label:hover span{transform:scale(1.08)}
+.cores input:checked + span{box-shadow:0 0 0 3px var(--texto)}
+.cores input:focus-visible + span{outline:3px solid var(--acao);outline-offset:3px}
+
+/* Acesso */
+.aviso-acesso{background:var(--bg);border:1px solid var(--borda);border-radius:12px;padding:1rem 1.1rem}
