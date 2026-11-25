@@ -1,7 +1,7 @@
 /* ===== Tokens (paleta do Reúne) ===== */
 :root{
   --petroleo:#1F3A5F; --verde:#1F9E8F; --gelo:#F6F7F9; --grafite:#1E2430; --apoio:#6B7686;
-  --c-planilhas:#2E9E6B; --c-orcamentos:#D98E04; --c-rh:#5B6CD9; --c-docs:#2A8FBF; --c-agenda:#E2674F;
+  --c-planilhas:#2E9E6B; --c-orcamentos:#D98E04; --c-rh:#5B6CD9; --c-docs:#2A8FBF; --c-agenda:#E2674F; --c-clientes:#8A5CC2;
   --bg:var(--gelo); --bg-alt:#E9EDF2; --superficie:#fff; --texto:var(--grafite); --texto-suave:var(--apoio);
   --primaria:var(--petroleo); --acao:var(--verde); --borda:#D9DFE7;
   --fonte-titulo:'Bricolage Grotesque',system-ui,sans-serif;
@@ -28,7 +28,6 @@ a:focus-visible,button:focus-visible{outline:3px solid var(--acao);outline-offse
 .btn-reune:hover{background:#188275;border-color:#188275;color:#fff}
 .btn-outline-reune{border:2px solid var(--primaria);color:var(--primaria);font-weight:600;background:transparent}
 .btn-outline-reune:hover{background:var(--primaria);color:var(--bg)}
-
 /* ===== Apresentação ===== */
 .hero{padding:clamp(3rem,8vw,6.5rem) 0}
 .hero h1{font-size:clamp(2.3rem,5.5vw,3.9rem);font-weight:800;line-height:1.05;margin-bottom:1.25rem}
@@ -65,3 +64,7 @@ a:focus-visible,button:focus-visible{outline:3px solid var(--acao);outline-offse
 .rodape .brand{font-size:1.1rem;color:var(--primaria)}
 
 @media (prefers-reduced-motion:no-preference){html{scroll-behavior:smooth}}
+
+/* ===== Meus projetos ===== */
+.proj-meta{color:var(--texto-suave);font-size:.95rem}
+.proj-acoes{display:flex;flex-wrap:wrap;gap:.5rem;margin-top:1rem}

@@ -32,3 +32,18 @@
   .lateral{display:none;position:sticky;top:3.6rem;z-index:1020}
   .lateral.aberto{display:flex}
 }
+
+/* Agenda: calendário */
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:.3rem;max-width:30rem}
+.cal b{text-align:center;color:var(--texto-suave);font-size:.85rem}
+.dia{aspect-ratio:1;border:1px solid var(--borda);border-radius:8px;background:var(--superficie);color:var(--texto);font-weight:600;line-height:1.1}
+.dia small{display:block;font-size:.7rem;font-weight:400}
+.dia.ocupado{background:color-mix(in srgb,var(--c-agenda) 18%,var(--superficie));border-color:var(--c-agenda)}
+.dia.hoje{outline:2px solid var(--acao)}
+.dia.passado{opacity:.55}
+.dia:hover{border-color:var(--acao)}
+
+/* Links de volta ao início, no fim do menu lateral */
+.rodape-menu{margin-top:auto;padding-top:1rem;border-top:1px solid var(--borda);display:flex;flex-direction:column;gap:.25rem}
+.busca{margin-left:0}
+.topo .busca{margin-left:auto}

@@ -1,6 +1,7 @@
 // ===== Dados =====
 const MODULOS = [
   { id: 'planilhas',  nome: 'Planilhas',        desc: 'Tabelas e controles, com importação de Excel e CSV', cor: '--c-planilhas' },
+  { id: 'clientes',    nome: 'Clientes',         desc: 'Cadastro de clientes e fornecedores com histórico',   cor: '--c-clientes' },
   { id: 'orcamentos', nome: 'Orçamentos',       desc: 'Cálculo automático e PDF com a logo da empresa',      cor: '--c-orcamentos' },
   { id: 'rh',         nome: 'Funcionários e RH', desc: 'Cadastro, férias, atestados, contratos e ponto',      cor: '--c-rh' },
   { id: 'docs',       nome: 'Documentos',       desc: 'Arquivos organizados e avisos de vencimento',         cor: '--c-docs' },
@@ -9,14 +10,14 @@ const MODULOS = [
 
 // Módulos sugeridos por ramo (vazio = todos)
 const SUGESTOES = {
-  construcao: ['orcamentos', 'rh', 'docs', 'agenda'],
-  comercio: ['planilhas', 'orcamentos', 'rh'],
-  servicos: ['orcamentos', 'agenda', 'planilhas', 'docs'],
+  construcao: ['clientes', 'orcamentos', 'rh', 'docs', 'agenda'],
+  comercio: ['planilhas', 'clientes', 'orcamentos', 'rh'],
+  servicos: ['clientes', 'orcamentos', 'agenda', 'planilhas', 'docs'],
   industria: ['planilhas', 'rh', 'docs'],
-  saude: ['agenda', 'rh', 'docs'],
-  educacao: ['agenda', 'rh', 'docs'],
+  saude: ['clientes', 'agenda', 'rh', 'docs'],
+  educacao: ['clientes', 'agenda', 'rh', 'docs'],
   alimentacao: ['planilhas', 'rh', 'agenda'],
-  tecnologia: ['orcamentos', 'planilhas', 'agenda'],
+  tecnologia: ['clientes', 'orcamentos', 'planilhas', 'agenda'],
   outro: []
 };
 
