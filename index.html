@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="pt-BR" data-bs-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Reúne | Planilhas, orçamentos, funcionários e documentos em um só lugar</title>
+  <meta name="description" content="O Reúne ajuda sua empresa a organizar planilhas, orçamentos, funcionários, documentos e agenda em um só lugar.">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;700;800&family=Source+Sans+3:wght@400;600&display=swap" rel="stylesheet">
+  <link href="css/style.css" rel="stylesheet">
+</head>
+<body>
+
+<header class="site-header sticky-top">
+  <nav class="navbar navbar-expand-lg container">
+    <a class="navbar-brand brand" href="#inicio">Reúne</a>
+    <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#menu" aria-controls="menu" aria-expanded="false" aria-label="Abrir menu">
+      <span class="navbar-toggler-icon"></span>
+    </button>
+    <div class="collapse navbar-collapse" id="menu">
+      <ul class="navbar-nav mx-lg-auto">
+        <li class="nav-item"><a class="nav-link" href="#modulos">Módulos</a></li>
+        <li class="nav-item"><a class="nav-link" href="#como-funciona">Como funciona</a></li>
+        <li class="nav-item"><a class="nav-link" href="#contato">Contato</a></li>
+      </ul>
+      <div class="d-flex align-items-center gap-2 mt-3 mt-lg-0">
+        <button id="tema" class="btn btn-outline-reune" type="button" aria-label="Alternar modo escuro">Modo escuro</button>
+        <a class="btn btn-reune" href="criar-projeto.html">Criar projeto</a>
+      </div>
+    </div>
+  </nav>
+</header>
+
+<main id="inicio">
+  <!-- Apresentação -->
+  <section class="hero">
+    <div class="container">
+      <div class="row align-items-center g-5">
+        <div class="col-lg-6">
+          <h1>Tudo da sua empresa, reunido em um só lugar.</h1>
+          <p class="lead">Planilhas em um computador, orçamentos no WhatsApp, documentos em pastas soltas. O Reúne junta tudo isso em um espaço simples, que funciona no computador, no tablet e no celular.</p>
+          <div class="d-flex flex-wrap gap-2">
+            <a class="btn btn-reune btn-lg" href="criar-projeto.html">Criar meu primeiro projeto</a>
+            <a class="btn btn-outline-reune btn-lg" href="#modulos">Ver o que dá para organizar</a>
+          </div>
+        </div>
+
+        <div class="col-lg-6">
+          <div class="painel" aria-label="Exemplo do painel do Reúne">
+            <div class="painel-topo">Painel da empresa</div>
+            <ul class="painel-lista">
+              <li style="--c:var(--c-planilhas)"><span>Planilhas</span><b>12 tabelas</b></li>
+              <li style="--c:var(--c-orcamentos)"><span>Orçamentos</span><b>3 aguardando resposta</b></li>
+              <li style="--c:var(--c-rh)"><span>Funcionários</span><b>2 férias este mês</b></li>
+              <li style="--c:var(--c-docs)"><span>Documentos</span><b>1 vence em 7 dias</b></li>
+              <li style="--c:var(--c-agenda)"><span>Agenda</span><b>4 compromissos hoje</b></li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Módulos -->
+  <section id="modulos" class="secao">
+    <div class="container">
+      <h2>Escolha o que você quer organizar</h2>
+      <p class="secao-texto">Ao criar o projeto, você marca todos os módulos de uma vez e pode adicionar ou retirar qualquer um depois.</p>
+      <div class="row g-4">
+        <div class="col-md-6 col-lg-4"><article class="modulo" style="--c:var(--c-planilhas)">
+          <h3>Planilhas</h3><p>Crie tabelas dentro do Reúne ou importe arquivos do Excel e CSV.</p></article></div>
+        <div class="col-md-6 col-lg-4"><article class="modulo" style="--c:var(--c-orcamentos)">
+          <h3>Orçamentos</h3><p>Monte orçamentos com valores calculados e gere um PDF com a logo da sua empresa.</p></article></div>
+        <div class="col-md-6 col-lg-4"><article class="modulo" style="--c:var(--c-rh)">
+          <h3>Funcionários e RH</h3><p>Cadastro completo, férias, atestados, contratos e ponto.</p></article></div>
+        <div class="col-md-6 col-lg-6"><article class="modulo" style="--c:var(--c-docs)">
+          <h3>Documentos</h3><p>Guarde arquivos organizados e receba avisos antes de alvarás, contratos e certidões vencerem.</p></article></div>
+        <div class="col-md-12 col-lg-6"><article class="modulo" style="--c:var(--c-agenda)">
+          <h3>Agenda</h3><p>Compromissos internos e horários livres para os clientes marcarem.</p></article></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Como funciona -->
+  <section id="como-funciona" class="secao secao-alt">
+    <div class="container">
+      <h2>Como funciona</h2>
+      <ol class="passos">
+        <li><h3>Crie o projeto</h3><p>Informe o nome da empresa, o ramo e o objetivo. O Reúne sugere os módulos que mais combinam com o seu negócio.</p></li>
+        <li><h3>Marque o que quer organizar</h3><p>Selecione os módulos, defina quem acessa (dono, RH e gerentes) e escolha o nome e a cor do seu espaço.</p></li>
+        <li><h3>Comece a usar</h3><p>Importe o que você já tem e acompanhe tudo pelo painel, com pendências e vencimentos em destaque.</p></li>
+      </ol>
+    </div>
+  </section>
+
+  <!-- Chamada final -->
+  <section id="contato" class="secao chamada">
+    <div class="container text-center">
+      <h2>Pronto para colocar tudo em ordem?</h2>
+      <p class="secao-texto mx-auto">Crie seu projeto em poucos minutos. Você pode mudar qualquer escolha depois.</p>
+      <a class="btn btn-reune btn-lg" href="criar-projeto.html">Criar meu primeiro projeto</a>
+    </div>
+  </section>
+</main>
+
+<footer class="rodape">
+  <div class="container d-flex flex-column flex-md-row justify-content-between gap-2">
+    <span><b class="brand">Reúne</b> · organização para a sua empresa</span>
+    <span>© <span id="ano"></span> Reúne. Todos os direitos reservados.</span>
+  </div>
+</footer>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script src="js/script.js"></script>
+</body>
+</html>

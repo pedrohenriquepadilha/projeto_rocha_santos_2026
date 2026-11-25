@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="pt-BR" data-bs-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Criar projeto | Reúne</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;700;800&family=Source+Sans+3:wght@400;600&display=swap" rel="stylesheet">
+  <link href="css/style.css" rel="stylesheet">
+  <link href="css/criar-projeto.css" rel="stylesheet">
+</head>
+<body>
+<header class="site-header">
+  <div class="container d-flex justify-content-between align-items-center py-2">
+    <a class="brand" href="index.html">Reúne</a>
+    <button id="tema" class="btn btn-outline-reune btn-sm" type="button">Modo escuro</button>
+  </div>
+</header>
+
+<main class="container assistente">
+  <div class="progresso" aria-hidden="true"><div id="barra"></div></div>
+  <p class="passo-texto" id="passoTexto" aria-live="polite"></p>
+
+  <form id="formProjeto" novalidate>
+
+    <!-- Passo 1 -->
+    <section class="etapa" data-titulo="Sobre a empresa">
+      <h1>Conte sobre a sua empresa</h1>
+      <p class="apoio">Com essas informações o Reúne sugere os módulos certos para o seu negócio.</p>
+      <div class="row g-3">
+        <div class="col-12">
+          <label class="form-label" for="empresa">Nome da empresa</label>
+          <input class="form-control" id="empresa" required maxlength="80" autocomplete="organization">
+          <div class="invalid-feedback">Informe o nome da empresa.</div>
+        </div>
+        <div class="col-md-6">
+          <label class="form-label" for="ramo">Ramo de atuação</label>
+          <select class="form-select" id="ramo" required>
+            <option value="">Selecione</option>
+            <option value="construcao">Construção e reformas</option>
+            <option value="comercio">Comércio e varejo</option>
+            <option value="servicos">Prestação de serviços</option>
+            <option value="industria">Indústria</option>
+            <option value="saude">Saúde e bem-estar</option>
+            <option value="educacao">Educação</option>
+            <option value="alimentacao">Alimentação</option>
+            <option value="tecnologia">Tecnologia</option>
+            <option value="outro">Outro</option>
+          </select>
+          <div class="invalid-feedback">Escolha o ramo.</div>
+        </div>
+        <div class="col-md-6">
+          <label class="form-label" for="tamanho">Tamanho da empresa</label>
+          <select class="form-select" id="tamanho" required>
+            <option value="">Selecione</option>
+            <option>Autônomo ou MEI</option>
+            <option>Pequena (até 20 pessoas)</option>
+            <option>Média (21 a 100 pessoas)</option>
+            <option>Grande (mais de 100 pessoas)</option>
+          </select>
+          <div class="invalid-feedback">Escolha o tamanho.</div>
+        </div>
+        <div class="col-md-6">
+          <label class="form-label" for="funcionarios">Número de funcionários</label>
+          <input class="form-control" id="funcionarios" type="number" min="0" max="100000" inputmode="numeric" required>
+          <div class="invalid-feedback">Informe um número, mesmo que seja 0.</div>
+        </div>
+        <div class="col-md-6">
+          <label class="form-label" for="cidade">Cidade e estado</label>
+          <input class="form-control" id="cidade" required maxlength="80" placeholder="Ex.: Conchal, SP">
+          <div class="invalid-feedback">Informe a cidade.</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Passo 2 -->
+    <section class="etapa" data-titulo="Objetivo">
+      <h1>Qual é o objetivo do projeto?</h1>
+      <p class="apoio">Descreva com suas palavras o que você quer alcançar ao organizar a empresa.</p>
+      <label class="form-label" for="objetivo">Objetivo</label>
+      <textarea class="form-control" id="objetivo" rows="5" required minlength="10" maxlength="500"
+        placeholder="Ex.: Ter todos os orçamentos e documentos dos funcionários em um só lugar, sem depender de planilhas soltas."></textarea>
+      <div class="invalid-feedback">Escreva pelo menos uma frase (10 caracteres).</div>
+    </section>
+
+    <!-- Passo 3 -->
+    <section class="etapa" data-titulo="Módulos">
+      <h1>O que você quer organizar?</h1>
+      <p class="apoio">Marque tudo de uma vez. Você pode adicionar ou retirar módulos depois, nas configurações.</p>
+      <div class="d-flex flex-wrap gap-2 mb-3">
+        <button type="button" class="btn btn-outline-reune btn-sm" id="marcarTodos">Marcar todos</button>
+        <button type="button" class="btn btn-outline-reune btn-sm" id="limparTodos">Limpar seleção</button>
+      </div>
+      <div class="row g-3" id="listaModulos"></div>
+      <div class="text-danger mt-2 d-none" id="erroModulos" role="alert">Marque pelo menos um módulo.</div>
+    </section>
+
+    <!-- Passo 4 -->
+    <section class="etapa" data-titulo="Acesso e aparência">
+      <h1>Acesso e aparência</h1>
+      <p class="apoio">Defina o nome do espaço, a cor principal e quem pode entrar.</p>
+      <div class="row g-3">
+        <div class="col-12">
+          <label class="form-label" for="nomeEspaco">Nome do espaço</label>
+          <input class="form-control" id="nomeEspaco" required maxlength="60">
+          <div class="invalid-feedback">Dê um nome ao espaço.</div>
+        </div>
+        <div class="col-12">
+          <span class="form-label d-block" id="rotuloCor">Cor principal</span>
+          <div class="cores" role="radiogroup" aria-labelledby="rotuloCor" id="listaCores"></div>
+        </div>
+        <div class="col-12">
+          <div class="aviso-acesso">
+            <p class="mb-2"><b>Dono e RH</b> têm acesso a tudo, inclusive salários e dados sensíveis.</p>
+            <div class="form-check form-switch">
+              <input class="form-check-input" type="checkbox" role="switch" id="temGerente">
+              <label class="form-check-label" for="temGerente">Haverá gerentes com acesso limitado</label>
+            </div>
+          </div>
+        </div>
+        <div class="col-md-6 d-none" data-gerente>
+          <label class="form-label" for="senhaGerente">Senha de acesso dos gerentes</label>
+          <input class="form-control" id="senhaGerente" type="password" minlength="6" autocomplete="new-password">
+          <div class="invalid-feedback">Use pelo menos 6 caracteres.</div>
+        </div>
+        <div class="col-md-6 d-none" data-gerente>
+          <label class="form-label" for="senhaGerente2">Repita a senha</label>
+          <input class="form-control" id="senhaGerente2" type="password" autocomplete="new-password">
+          <div class="invalid-feedback">As senhas não são iguais.</div>
+        </div>
+        <p class="apoio small d-none" data-gerente>Depois de criada, a senha não é mais exibida. Neste protótipo ela fica guardada só neste navegador.</p>
+      </div>
+    </section>
+
+    <div class="d-flex justify-content-between mt-4">
+      <button type="button" class="btn btn-outline-reune" id="voltar">Voltar</button>
+      <button type="button" class="btn btn-reune" id="avancar">Continuar</button>
+    </div>
+  </form>
+</main>
+
+<script src="js/script.js"></script>
+<script src="js/criar-projeto.js"></script>
+</body>
+</html>
