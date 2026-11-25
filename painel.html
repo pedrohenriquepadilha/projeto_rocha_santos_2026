@@ -11,16 +11,23 @@
 </head>
 <body>
 <div id="entrada" class="entrada" hidden>
-  <div class="entrada-caixa">
+  <form class="entrada-caixa" id="entForm" novalidate>
     <h1 class="h3">Entrar no <span id="entEspaco"></span></h1>
-    <p class="apoio">Escolha como você vai usar o Reúne.</p>
-    <button class="btn btn-reune w-100 mb-3" id="entDono">Dono ou RH</button>
-    <div id="entGerente">
-      <label class="form-label" for="entSenha">Gerente: senha de acesso</label>
-      <div class="d-flex gap-2"><input class="form-control" id="entSenha" type="password" autocomplete="current-password"><button class="btn btn-outline-reune" id="entOk">Entrar</button></div>
-      <div class="text-danger small mt-2" id="entErro" role="alert"></div>
+    <p class="apoio">Informe seu nome e o perfil de acesso. Toda entrada fica registrada.</p>
+    <label class="form-label" for="entNome">Seu nome completo</label>
+    <input class="form-control mb-3" id="entNome" required maxlength="60" autocomplete="name">
+    <label class="form-label" for="entPerfil">Perfil</label>
+    <select class="form-select mb-3" id="entPerfil"><option value="dono">Dono</option><option value="rh">RH</option><option value="gerente">Gerente</option></select>
+    <label class="form-label" for="entSenha">Senha</label>
+    <input class="form-control" id="entSenha" type="password" autocomplete="current-password">
+    <div id="entNova" class="mt-3" hidden>
+      <label class="form-label" for="entSenha2">Repita a senha</label>
+      <input class="form-control" id="entSenha2" type="password" autocomplete="new-password">
+      <p class="small apoio mt-2 mb-0">Primeiro acesso: crie a senha do Dono e RH. Ela fica guardada só como código criptografado.</p>
     </div>
-  </div>
+    <div class="text-danger small mt-2" id="entErro" role="alert"></div>
+    <button class="btn btn-reune w-100 mt-3" type="submit">Entrar</button>
+  </form>
 </div>
 
 <header class="topo">

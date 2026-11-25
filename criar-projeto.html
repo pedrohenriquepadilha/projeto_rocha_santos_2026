@@ -43,9 +43,33 @@
       <p class="apoio">Com essas informações o Reúne sugere os módulos certos para o seu negócio.</p>
       <div class="row g-3">
         <div class="col-12">
-          <label class="form-label" for="empresa">Nome da empresa</label>
+          <label class="form-label" for="empresa">Razão social (ou nome completo)</label>
           <input class="form-control" id="empresa" required maxlength="80" autocomplete="organization">
           <div class="invalid-feedback">Informe o nome da empresa.</div>
+        </div>
+        <div class="col-md-6">
+          <label class="form-label" for="fantasia">Nome fantasia (opcional)</label>
+          <input class="form-control" id="fantasia" maxlength="80">
+        </div>
+        <div class="col-md-6">
+          <label class="form-label" for="documento">CNPJ ou CPF</label>
+          <input class="form-control" id="documento" required inputmode="numeric" maxlength="18" placeholder="00.000.000/0000-00">
+          <div class="invalid-feedback">Informe um CNPJ ou CPF válido.</div>
+        </div>
+        <div class="col-md-6">
+          <label class="form-label" for="telefone">Telefone</label>
+          <input class="form-control" id="telefone" required type="tel" maxlength="20" autocomplete="tel">
+          <div class="invalid-feedback">Informe um telefone.</div>
+        </div>
+        <div class="col-md-6">
+          <label class="form-label" for="email">E-mail</label>
+          <input class="form-control" id="email" required type="email" maxlength="80" autocomplete="email">
+          <div class="invalid-feedback">Informe um e-mail válido.</div>
+        </div>
+        <div class="col-12">
+          <label class="form-label" for="endereco">Endereço (rua, número, bairro e CEP)</label>
+          <input class="form-control" id="endereco" required maxlength="140" autocomplete="street-address">
+          <div class="invalid-feedback">Informe o endereço.</div>
         </div>
         <div class="col-md-6">
           <label class="form-label" for="ramo">Ramo de atuação</label>
@@ -83,6 +107,11 @@
           <label class="form-label" for="cidade">Cidade e estado</label>
           <input class="form-control" id="cidade" required maxlength="80" placeholder="Ex.: Conchal, SP">
           <div class="invalid-feedback">Informe a cidade.</div>
+        </div>
+        <div class="col-12 d-none" id="boxRamoOutro">
+          <label class="form-label" for="ramoOutro">Qual é o ramo da empresa?</label>
+          <input class="form-control" id="ramoOutro" maxlength="80">
+          <div class="invalid-feedback">Descreva o ramo.</div>
         </div>
       </div>
     </section>
@@ -122,6 +151,16 @@
         <div class="col-12">
           <span class="form-label d-block" id="rotuloCor">Cor principal</span>
           <div class="cores" role="radiogroup" aria-labelledby="rotuloCor" id="listaCores"></div>
+        </div>
+        <div class="col-md-6">
+          <label class="form-label" for="senhaDono">Senha do Dono e RH</label>
+          <input class="form-control" id="senhaDono" type="password" required minlength="6" autocomplete="new-password">
+          <div class="invalid-feedback">Use pelo menos 6 caracteres.</div>
+        </div>
+        <div class="col-md-6">
+          <label class="form-label" for="senhaDono2">Repita a senha</label>
+          <input class="form-control" id="senhaDono2" type="password" required autocomplete="new-password">
+          <div class="invalid-feedback">As senhas não são iguais.</div>
         </div>
         <div class="col-12">
           <div class="aviso-acesso">

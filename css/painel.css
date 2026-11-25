@@ -47,3 +47,7 @@
 .rodape-menu{margin-top:auto;padding-top:1rem;border-top:1px solid var(--borda);display:flex;flex-direction:column;gap:.25rem}
 .busca{margin-left:0}
 .topo .busca{margin-left:auto}
+
+/* Cabeçalho de grupo (mês ou dia) nas listas */
+.grupo td{background:var(--bg-alt)!important;text-transform:capitalize}
+.grupo td .text-secondary{text-transform:none}

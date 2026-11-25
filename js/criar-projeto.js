@@ -3,6 +3,7 @@ const MODULOS = [
   { id: 'planilhas',  nome: 'Planilhas',        desc: 'Tabelas e controles, com importação de Excel e CSV', cor: '--c-planilhas' },
   { id: 'clientes',    nome: 'Clientes',         desc: 'Cadastro de clientes e fornecedores com histórico',   cor: '--c-clientes' },
   { id: 'orcamentos', nome: 'Orçamentos',       desc: 'Cálculo automático e PDF com a logo da empresa',      cor: '--c-orcamentos' },
+  { id: 'financeiro', nome: 'Financeiro',       desc: 'Contas a pagar e a receber, com resumo do caixa',     cor: '--c-financeiro' },
   { id: 'rh',         nome: 'Funcionários e RH', desc: 'Cadastro, férias, atestados, contratos e ponto',      cor: '--c-rh' },
   { id: 'docs',       nome: 'Documentos',       desc: 'Arquivos organizados e avisos de vencimento',         cor: '--c-docs' },
   { id: 'agenda',     nome: 'Agenda',           desc: 'Compromissos internos e horários para clientes',      cor: '--c-agenda' }
@@ -10,14 +11,14 @@ const MODULOS = [
 
 // Módulos sugeridos por ramo (vazio = todos)
 const SUGESTOES = {
-  construcao: ['clientes', 'orcamentos', 'rh', 'docs', 'agenda'],
-  comercio: ['planilhas', 'clientes', 'orcamentos', 'rh'],
-  servicos: ['clientes', 'orcamentos', 'agenda', 'planilhas', 'docs'],
-  industria: ['planilhas', 'rh', 'docs'],
+  construcao: ['clientes', 'orcamentos', 'financeiro', 'rh', 'docs', 'agenda'],
+  comercio: ['planilhas', 'clientes', 'orcamentos', 'financeiro', 'rh'],
+  servicos: ['clientes', 'orcamentos', 'financeiro', 'agenda', 'planilhas', 'docs'],
+  industria: ['planilhas', 'financeiro', 'rh', 'docs'],
   saude: ['clientes', 'agenda', 'rh', 'docs'],
   educacao: ['clientes', 'agenda', 'rh', 'docs'],
   alimentacao: ['planilhas', 'rh', 'agenda'],
-  tecnologia: ['clientes', 'orcamentos', 'planilhas', 'agenda'],
+  tecnologia: ['clientes', 'orcamentos', 'financeiro', 'planilhas', 'agenda'],
   outro: []
 };
 
@@ -104,6 +105,8 @@ function validar() {
   etapa.querySelectorAll('input, select, textarea').forEach(c => {
     if (c.name === 'modulo' || c.name === 'cor') return;
     c.setCustomValidity('');
+    if (c.id === 'documento') c.setCustomValidity(docValido(c.value) ? '' : 'inválido');
+    if (c.id === 'senhaDono2') c.setCustomValidity(c.value === document.getElementById('senhaDono').value ? '' : 'diferentes');
     if (c.id === 'senhaGerente2' && temGerente.checked && c.value !== document.getElementById('senhaGerente').value) {
       c.setCustomValidity('As senhas não são iguais.');
     }
@@ -150,12 +153,14 @@ async function salvar() {
   const senha = temGerente.checked ? document.getElementById('senhaGerente').value : '';
   const projeto = {
     id: Date.now().toString(36),
-    empresa: v('empresa'), ramo: v('ramo'), tamanho: v('tamanho'),
+    empresa: v('empresa'), fantasia: v('fantasia'), documento: v('documento'), telefone: v('telefone'), email: v('email'), endereco: v('endereco'),
+    ramo: v('ramo'), ramoOutro: v('ramoOutro'), tamanho: v('tamanho'),
     funcionarios: Number(v('funcionarios')), cidade: v('cidade'),
     objetivo: v('objetivo'), modulos: marcados(),
     nomeEspaco: v('nomeEspaco'),
     cor: form.querySelector('input[name="cor"]:checked').value,
     gerente: { ativo: temGerente.checked, senhaHash: senha ? await gerarHash(senha) : null },
+    donoSenhaHash: await gerarHash(document.getElementById('senhaDono').value),
     criadoEm: new Date().toISOString()
   };
   try {
@@ -168,5 +173,35 @@ async function salvar() {
     alert('Não foi possível salvar o projeto neste navegador. Verifique se o armazenamento está permitido.');
   }
 }
+
+// ===== CNPJ / CPF (valida os dígitos verificadores) =====
+function docValido(v) {
+  const d = v.replace(/\D/g, '');
+  if (!/^\d+$/.test(d) || /^(\d)\1+$/.test(d)) return false;
+  if (d.length === 11) {
+    const c = n => { let s = 0; for (let i = 0; i < n; i++) s += +d[i] * (n + 1 - i); return (s * 10 % 11) % 10; };
+    return c(9) === +d[9] && c(10) === +d[10];
+  }
+  if (d.length === 14) {
+    const c = n => {
+      const w = n === 12 ? [5,4,3,2,9,8,7,6,5,4,3,2] : [6,5,4,3,2,9,8,7,6,5,4,3,2];
+      let s = 0; for (let i = 0; i < n; i++) s += +d[i] * w[i];
+      const r = s % 11; return r < 2 ? 0 : 11 - r;
+    };
+    return c(12) === +d[12] && c(13) === +d[13];
+  }
+  return false;
+}
+document.getElementById('documento').addEventListener('input', e => {
+  const d = e.target.value.replace(/\D/g, '').slice(0, 14);
+  e.target.value = d.length <= 11
+    ? d.replace(/(\d{3})(\d)/, '$1.$2').replace(/(\d{3})(\d)/, '$1.$2').replace(/(\d{3})(\d{1,2})$/, '$1-$2')
+    : d.replace(/^(\d{2})(\d)/, '$1.$2').replace(/^(\d{2})\.(\d{3})(\d)/, '$1.$2.$3').replace(/\.(\d{3})(\d)/, '.$1/$2').replace(/(\d{4})(\d)/, '$1-$2');
+});
+document.getElementById('ramo').addEventListener('change', e => {
+  const outro = e.target.value === 'outro';
+  document.getElementById('boxRamoOutro').classList.toggle('d-none', !outro);
+  document.getElementById('ramoOutro').required = outro;
+});
 
 mostrar(0);
