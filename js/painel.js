@@ -96,13 +96,54 @@ ACOES.csv=async({m,id,e})=>{
 // Reúne | módulo Planilhas
 SPEC.planilhas={nome:'Planilhas',cor:'--c-planilhas'};
 const num=v=>{v=String(v??'').trim();if(v==='')return null;const n=v.includes(',')?parseFloat(v.replace(/\./g,'').replace(',','.')):Number(v);return isNaN(n)?null:n};
-function rodape(f){const s=f.cab.map((_,i)=>{const v=f.linhas.map(l=>num(l[i])).filter(x=>x!==null);return v.length?v.reduce((a,b)=>a+b,0).toLocaleString('pt-BR',{maximumFractionDigits:2}):''});return s.some(x=>x)?`<tfoot><tr>${s.map(x=>`<td class="fw-bold px-3">${x?'Σ '+x:''}</td>`).join('')}<td></td></tr></tfoot>`:''}
+let ordPl={c:-1,d:1},filtroPl='',grafPl=false,ultimaFolha=null,grafPlChart=null,grafCfg={rot:0,val:1,tipo:'Barras'};
+const TP=['Texto','Número','Moeda','Data'],CALC=['Nenhum','Soma','Média','Contagem','Mínimo','Máximo'],ehNum=x=>x==='Número'||x==='Moeda';
+function garantir(f){
+ f.tipos=f.cab.map((_,i)=>(f.tipos||[])[i]||((f.linhas.some(l=>String(l[i]??'').trim()!=='')&&f.linhas.every(l=>String(l[i]??'').trim()===''||num(l[i])!==null))?'Número':'Texto'));
+ f.calc=f.cab.map((_,i)=>(f.calc||[])[i]||(ehNum(f.tipos[i])?'Soma':'Nenhum'))}
+function ordemPl(f){
+ let idx=f.linhas.map((_,i)=>i);const q=filtroPl.trim().toLowerCase();
+ if(q)idx=idx.filter(i=>f.linhas[i].some(c=>String(c).toLowerCase().includes(q)));
+ if(ordPl.c>=0&&ordPl.c<f.cab.length){const c=ordPl.c,k=i=>{const v=f.linhas[i][c]??'';return ehNum(f.tipos[c])?(num(v)??-Infinity):String(v).toLowerCase()};idx.sort((a,b)=>{const x=k(a),y=k(b);return (x<y?-1:x>y?1:0)*ordPl.d})}
+ return idx}
+const celula=(f,r,i)=>{const t=f.tipos[i];return `<td><input class="cel" data-r="${r}" data-c="${i}" type="${t==='Data'?'date':'text'}" ${ehNum(t)?'inputmode="decimal"':''} value="${esc(f.linhas[r][i]??'')}"></td>`};
+const corpoPl=f=>{const o=ordemPl(f);return o.length?o.map(r=>`<tr>${f.cab.map((_,i)=>celula(f,r,i)).join('')}<td><button class="btn btn-sm" type="button" data-a="fdlinha" data-r="${r}" aria-label="Excluir linha ${r+1}">✕</button></td></tr>`).join(''):`<tr><td colspan="${f.cab.length+1}" class="text-center text-secondary">Nenhuma linha encontrada.</td></tr>`};
+function rodape(f){
+ const o=ordemPl(f);
+ const s=f.cab.map((_,i)=>{const c=f.calc[i];if(!c||c==='Nenhum')return '';const raw=o.map(r=>f.linhas[r][i]);
+  if(c==='Contagem')return 'Contagem: '+raw.filter(x=>String(x??'').trim()!=='').length;
+  const v=raw.map(num).filter(x=>x!==null);if(!v.length)return '';
+  const r=c==='Soma'?v.reduce((a,b)=>a+b,0):c==='Média'?v.reduce((a,b)=>a+b,0)/v.length:c==='Mínimo'?Math.min(...v):Math.max(...v);
+  return c+': '+(f.tipos[i]==='Moeda'?brl(r):r.toLocaleString('pt-BR',{maximumFractionDigits:2}))});
+ return s.some(x=>x)?`<tfoot><tr>${s.map(x=>`<td class="fw-bold px-3">${x}</td>`).join('')}<td></td></tr></tfoot>`:''}
+function repintarPl(){const f=D.planilhas.find(x=>x.id===folhaId);if(!f)return;const tb=$('.planilha');tb.querySelector('tbody').innerHTML=corpoPl(f);tb.querySelector('tfoot')?.remove();tb.insertAdjacentHTML('beforeend',rodape(f));if(grafPl)graficoPl()}
+function painelGraf(f){
+ const cols=f.cab.map((h,i)=>[i,h||'Coluna '+(i+1)]),nums=cols.filter(([i])=>ehNum(f.tipos[i]));
+ if(!nums.length)return '<div class="vazio mb-3">Para gerar um gráfico, defina o tipo <b>Número</b> ou <b>Moeda</b> em uma coluna.</div>';
+ if(!nums.some(([i])=>i===+grafCfg.val))grafCfg.val=nums[0][0];
+ const o=(op,v)=>op.map(([k,x])=>`<option value="${k}" ${String(k)===String(v)?'selected':''}>${esc(x)}</option>`).join('');
+ const s=(id,l,op,v)=>`<div><label class="form-label small mb-1" for="${id}">${l}</label><select class="form-select form-select-sm" id="${id}">${o(op,v)}</select></div>`;
+ return `<div class="cx-graf mb-3"><div class="d-flex flex-wrap gap-3 mb-2">${s('plRot','Rótulos',cols,grafCfg.rot)}${s('plVal','Valores',nums,grafCfg.val)}${s('plTipo','Tipo de gráfico',[['Barras','Barras'],['Linhas','Linhas'],['Pizza','Pizza']],grafCfg.tipo)}</div><div class="graf-alt"><canvas id="gPl" role="img" aria-label="Gráfico da planilha"></canvas></div></div>`}
+function graficoPl(){
+ if(grafPlChart){try{grafPlChart.destroy()}catch(e){}grafPlChart=null}
+ const f=D.planilhas.find(x=>x.id===folhaId),cv=document.getElementById('gPl');
+ if(!f||!cv||typeof Chart==='undefined')return;
+ const r=+grafCfg.rot,v=+grafCfg.val,p=ordemPl(f).map(i=>[String(f.linhas[i][r]??'')||'(vazio)',num(f.linhas[i][v])]).filter(x=>x[1]!==null);
+ const css=(n,d)=>{try{return getComputedStyle(document.documentElement).getPropertyValue(n).trim()||d}catch(e){return d}};
+ Chart.defaults.color=css('--texto','#1E2430');Chart.defaults.borderColor=css('--borda','#D9DFE7');
+ const pizza=grafCfg.tipo==='Pizza',cor=['#2E9E6B','#D98E04','#5B6CD9','#2A8FBF','#E2674F','#8A5CC2','#C2417A','#1F9E8F'];
+ grafPlChart=new Chart(cv,{type:pizza?'pie':grafCfg.tipo==='Linhas'?'line':'bar',data:{labels:p.map(x=>x[0]),datasets:[{label:f.cab[v]||'Valores',data:p.map(x=>x[1]),backgroundColor:pizza?p.map((_,i)=>cor[i%cor.length]):cor[0],borderColor:cor[0]}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:pizza,position:'bottom'},tooltip:{callbacks:{label:c=>f.tipos[v]==='Moeda'?brl(c.raw):c.raw.toLocaleString('pt-BR')}}}}})}
 function vPlanilhas(){
  const f=D.planilhas.find(x=>x.id===folhaId);
  if(!f){folhaId=null;return head('Planilhas',btn('fnova','Nova planilha','','btn-reune')+`<label class="btn btn-outline-reune btn-sm mb-0">Importar CSV<input type="file" id="fImp" accept=".csv,text/csv" hidden></label>`)+
   (D.planilhas.length?`<div class="row g-3">${D.planilhas.map(p=>`<div class="col-md-6 col-xl-4"><a href="#planilhas" class="kpi" style="--c:var(--c-planilhas)" data-a="fabrir" data-id="${p.id}"><b>${esc(p.nome)}</b>${p.linhas.length} linhas · ${p.cab.length} colunas</a></div>`).join('')}</div>`:'<div class="vazio">Nenhuma planilha ainda. Crie uma ou importe um CSV (no Excel: Salvar como CSV).</div>');}
- return head(esc(f.nome),btn('fvoltar','Voltar')+btn('flinha','+ Linha')+btn('fcol','+ Coluna')+btn('fmcol','− Coluna')+btn('fcsv','Exportar CSV')+btn('fdel','Excluir'))+
- `<div class="table-responsive"><table class="table planilha"><thead><tr>${f.cab.map((h,i)=>`<th><input class="cel cab" data-c="${i}" value="${esc(h)}" aria-label="Cabeçalho ${i+1}"></th>`).join('')}<th></th></tr></thead><tbody>${f.linhas.map((l,r)=>`<tr>${f.cab.map((_,i)=>`<td><input class="cel" data-r="${r}" data-c="${i}" value="${esc(l[i]??'')}"></td>`).join('')}<td><button class="btn btn-sm" type="button" data-a="fdlinha" data-r="${r}" aria-label="Excluir linha ${r+1}">✕</button></td></tr>`).join('')}</tbody>${rodape(f)}</table></div>`;
+ if(ultimaFolha!==f.id){ultimaFolha=f.id;ordPl={c:-1,d:1};filtroPl=''}
+ garantir(f);
+ const ex=btn('fvoltar','Voltar')+btn('flinha','+ Linha')+btn('fcol','+ Coluna')+btn('fmcol','− Coluna')+btn('fgraf',grafPl?'Ocultar gráfico':'Gráfico')+btn('fcsv','Exportar CSV')+btn('fdel','Excluir');
+ const sel=(cl,c,op,v,l)=>`<select class="form-select form-select-sm ${cl}" data-c="${c}" aria-label="${l}">${op.map(x=>`<option ${x===v?'selected':''}>${x}</option>`).join('')}</select>`;
+ const th=f.cab.map((h,i)=>`<th class="pl-th"><div class="d-flex gap-1"><input class="cel cab" data-c="${i}" value="${esc(h)}" aria-label="Nome da coluna ${i+1}"><button type="button" class="btn btn-sm" data-a="fordem" data-c="${i}" aria-label="Ordenar por ${esc(h)}">${ordPl.c===i?(ordPl.d>0?'▲':'▼'):'↕'}</button></div>${sel('pl-tipo',i,TP,f.tipos[i],'Tipo da coluna')}${sel('pl-calc',i,CALC,f.calc[i],'Cálculo do rodapé')}</th>`).join('');
+ return head(esc(f.nome),ex)+`<div class="d-flex flex-wrap gap-2 align-items-center mb-2"><input class="form-control form-control-sm" style="max-width:20rem" id="plBusca" type="search" placeholder="Filtrar linhas…" value="${esc(filtroPl)}" aria-label="Filtrar linhas"><span class="small text-secondary">Em cada coluna: ↕ ordena, depois escolha o tipo e o cálculo do rodapé.</span></div>`+(grafPl?painelGraf(f):'')+
+ `<div class="table-responsive"><table class="table planilha"><thead><tr>${th}<th></th></tr></thead><tbody>${corpoPl(f)}</tbody>${rodape(f)}</table></div>`;
 }
 SPEC.planilhas.vista=vPlanilhas;
 ACOES.fnova=async({m,id,e})=>{const f=D.planilhas.find(x=>x.id===folhaId);
@@ -137,6 +178,17 @@ document.addEventListener('change',e=>{
 
 ACOES.fdlinha=async({e})=>{const f=D.planilhas.find(x=>x.id===folhaId);const r=+e.target.closest('[data-a]').dataset.r;if(confirm('Excluir esta linha?')){f.linhas.splice(r,1);salvar();rota()}};
 ACOES.fmcol=async()=>{const f=D.planilhas.find(x=>x.id===folhaId);if(f.cab.length>1&&confirm('Excluir a última coluna e os dados dela?')){f.cab.pop();f.linhas.forEach(l=>l.pop());salvar();rota()}};
+
+ACOES.fordem=async({e})=>{const c=+e.target.closest('[data-a]').dataset.c;if(ordPl.c!==c)ordPl={c,d:1};else if(ordPl.d===1)ordPl.d=-1;else ordPl={c:-1,d:1};rota()};
+ACOES.fgraf=async()=>{grafPl=!grafPl;rota()};
+document.addEventListener('input',e=>{if(e.target.id==='plBusca'){filtroPl=e.target.value;repintarPl()}});
+document.addEventListener('change',e=>{
+ const el=e.target,id=el.id;
+ if(id==='plRot'||id==='plVal'||id==='plTipo'){if(id==='plRot')grafCfg.rot=+el.value;else if(id==='plVal')grafCfg.val=+el.value;else grafCfg.tipo=el.value;rota();return}
+ if(!el.classList||!(el.classList.contains('pl-tipo')||el.classList.contains('pl-calc')))return;
+ const f=D.planilhas.find(x=>x.id===folhaId),c=+el.dataset.c;
+ if(el.classList.contains('pl-tipo')){f.tipos[c]=el.value;if(ehNum(el.value)&&f.calc[c]==='Nenhum')f.calc[c]='Soma';if(!ehNum(el.value)&&['Soma','Média','Mínimo','Máximo'].includes(f.calc[c]))f.calc[c]='Nenhum'}else f.calc[c]=el.value;
+ salvar();rota()});
 
 // Reúne | módulo Clientes
 SPEC.clientes={nome:'Clientes',item:'cliente',cor:'--c-clientes',
@@ -321,12 +373,44 @@ function barraData(){const o=(v,t)=>`<option value="${v}" ${FILTRO.modo===v?'sel
 ACOES.fmtodos=async()=>{FILTRO.mes='';rota()};
 document.addEventListener('change',e=>{if(e.target.id==='fModo'){FILTRO.modo=e.target.value;rota()}else if(e.target.id==='fMes'){FILTRO.mes=e.target.value;rota()}});
 
+// Reúne | gráficos do painel (Chart.js)
+let periodoGraf=6, graficosAntigos=[];
+const mesesUlt=n=>{const r=[],h=new Date();for(let i=n-1;i>=0;i--){const d=new Date(h.getFullYear(),h.getMonth()-i,1);r.push(d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0'))}return r};
+function blocoGraficos(){
+ const fin=ativo('financeiro'),orc=ativo('orcamentos'),ag=ativo('agenda');
+ if(!fin&&!orc&&!ag)return '';
+ const card=(id,t,c)=>`<div class="${c}"><div class="cx-graf"><h3 class="h6">${t}</h3><div class="graf-alt"><canvas id="${id}" role="img" aria-label="${t}"></canvas></div></div></div>`;
+ return `<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2"><h2 class="h4 mb-0">Visão geral</h2><div><label class="small me-2" for="gPer">Período</label><select class="form-select form-select-sm d-inline-block w-auto" id="gPer">${[3,6,12].map(n=>`<option value="${n}" ${n===periodoGraf?'selected':''}>Últimos ${n} meses</option>`).join('')}</select></div></div><div class="row g-3 mb-4">${fin?card('gFin','Receitas e despesas por mês (clique em uma barra para abrir o mês)','col-lg-8'):''}${orc?card('gOrc','Orçamentos por situação','col-lg-4'):''}${ag?card('gAg','Compromissos dos próximos 7 dias','col-12'):''}</div>`}
+function graficos(){
+ graficosAntigos.forEach(c=>{try{c.destroy()}catch(e){}});graficosAntigos=[];
+ const el=id=>document.getElementById(id),vazio=(id,m)=>{el(id).parentElement.innerHTML=`<p class="vazio">${m}</p>`};
+ if(typeof Chart==='undefined'){['gFin','gOrc','gAg'].forEach(id=>{if(el(id))vazio(id,'Os gráficos precisam de internet para carregar.')});return}
+ const css=(v,f)=>{try{return getComputedStyle(document.documentElement).getPropertyValue(v).trim()||f}catch(e){return f}};
+ Chart.defaults.color=css('--texto','#1E2430');Chart.defaults.borderColor=css('--borda','#D9DFE7');
+ const base={responsive:true,maintainAspectRatio:false};
+ const go=(h,fn)=>({onClick:(e,a)=>{if(a.length){if(fn)fn(a[0].index);location.hash=h}},onHover:(e,a)=>{if(e.native)e.native.target.style.cursor=a.length?'pointer':'default'}});
+ if(el('gFin')){
+  const ms=mesesUlt(periodoGraf),rec=ms.map(()=>0),des=ms.map(()=>0);
+  D.financeiro.forEach(x=>{const i=ms.indexOf(String(x.vencimento||'').slice(0,7));if(i>=0)(x.tipo==='A pagar'?des:rec)[i]+=+x.valor||0});
+  if(!D.financeiro.length)vazio('gFin','Cadastre contas no Financeiro para ver este gráfico.');
+  else graficosAntigos.push(new Chart(el('gFin'),{type:'bar',data:{labels:ms.map(k=>nomeMes(k).slice(0,3)+'/'+k.slice(2,4)),datasets:[{label:'Receitas',data:rec,backgroundColor:css('--c-planilhas','#2E9E6B')},{label:'Despesas',data:des,backgroundColor:css('--c-agenda','#E2674F')}]},options:{...base,...go('#financeiro',i=>{FILTRO.mes=ms[i]}),scales:{y:{beginAtZero:true,ticks:{callback:v=>'R$ '+v.toLocaleString('pt-BR')}}},plugins:{tooltip:{callbacks:{label:c=>c.dataset.label+': '+brl(c.raw)}}}}}))}
+ if(el('gOrc')){
+  const st=['Novo','Em análise','Aprovado','Recusado'],cor=['#2A8FBF','#D98E04','#2E9E6B','#E2674F'],n=st.map(s=>D.orcamentos.filter(o=>o.status===s).length),vl=st.map(s=>D.orcamentos.filter(o=>o.status===s).reduce((a,o)=>a+totalOrc(o),0));
+  if(!D.orcamentos.length)vazio('gOrc','Nenhum orçamento ainda.');
+  else graficosAntigos.push(new Chart(el('gOrc'),{type:'doughnut',data:{labels:st,datasets:[{data:n,backgroundColor:cor}]},options:{...base,...go('#orcamentos'),plugins:{legend:{position:'bottom'},tooltip:{callbacks:{label:c=>`${c.label}: ${c.raw} (${brl(vl[c.dataIndex])})`}}}}}))}
+ if(el('gAg')){
+  const d7=[...Array(7)].map((_,i)=>{const d=new Date();d.setDate(d.getDate()+i);return d}),n=d7.map(d=>D.agenda.filter(x=>x.data===d.toLocaleDateString('sv')).length);
+  graficosAntigos.push(new Chart(el('gAg'),{type:'bar',data:{labels:d7.map(d=>d.toLocaleDateString('pt-BR',{weekday:'short',day:'2-digit'})),datasets:[{label:'Compromissos',data:n,backgroundColor:css('--c-agenda','#E2674F')}]},options:{...base,...go('#agenda'),scales:{y:{beginAtZero:true,ticks:{precision:0}}},plugins:{legend:{display:false}}}}))}
+}
+document.addEventListener('change',e=>{if(e.target.id==='gPer'){periodoGraf=+e.target.value;rota()}});
+$('#tema').addEventListener('click',()=>setTimeout(()=>{if((location.hash||'#painel')==='#painel')rota()},80));
+
 // Reúne | tela inicial do painel e avisos
 function alertas(){return P.modulos.filter(ativo).flatMap(m=>SPEC[m].avisos?SPEC[m].avisos():[]);}
 function vPainel(){
  const av=alertas();
  return head('Painel')+`<div class="row g-3 mb-4">${P.modulos.filter(ativo).map(m=>`<div class="col-6 col-lg-4 col-xl"><a class="kpi" style="--c:var(${SPEC[m].cor})" href="#${m}"><b>${D[m].length}</b>${SPEC[m].nome}</a></div>`).join('')}</div>
- <h2 class="h4">Pendências e avisos</h2>`+(av.length?av.map(x=>`<a class="aviso" style="--b:${x.b}" href="#${x.m}">${esc(x.t)}</a>`).join(''):'<div class="vazio">Nada pendente por enquanto.</div>')+
+ ${blocoGraficos()}<h2 class="h4">Pendências e avisos</h2>`+(av.length?av.map(x=>`<a class="aviso" style="--b:${x.b}" href="#${x.m}">${esc(x.t)}</a>`).join(''):'<div class="vazio">Nada pendente por enquanto.</div>')+
  `<h2 class="h4 mt-4">Criar agora</h2><div class="d-flex flex-wrap gap-2">${P.modulos.filter(ativo).filter(m=>m!=='planilhas').map(m=>btn('novo',SPEC[m].nome,`data-m="${m}"`)).join('')}</div>`;
 }
 
@@ -385,7 +469,7 @@ function rota(){
  let h=location.hash.slice(1)||'painel';
  if((h==='config'||h==='frequencia')&&papel==='gerente')h='painel';
  const v=h==='busca'?vBusca:h==='config'?vConfig:h==='frequencia'?vFrequencia:SPEC[h]&&ativo(h)?(SPEC[h].vista||(()=>vLista(h))):vPainel;
- $('#conteudo').innerHTML=v(); menu(); $('#nAvisos').textContent=alertas().length; $('#menu').classList.remove('aberto');
+ $('#conteudo').innerHTML=v(); if(v===vPainel)graficos(); if(v===vPlanilhas)graficoPl(); menu(); $('#nAvisos').textContent=alertas().length; $('#menu').classList.remove('aberto');
 }
 window.addEventListener('hashchange',()=>{folhaId=null;rota()});
 

@@ -51,3 +51,15 @@
 /* Cabeçalho de grupo (mês ou dia) nas listas */
 .grupo td{background:var(--bg-alt)!important;text-transform:capitalize}
 .grupo td .text-secondary{text-transform:none}
+
+/* Gráficos do painel */
+.cx-graf{background:var(--superficie);border:1px solid var(--borda);border-radius:12px;padding:1rem;height:100%}
+.cx-graf h3{color:var(--texto-suave);font-weight:600}
+.graf-alt{position:relative;height:260px}
+.kpi{transition:transform .15s,box-shadow .15s}
+.kpi:hover{transform:translateY(-2px);box-shadow:0 10px 24px -16px rgba(31,58,95,.55)}
+
+/* Planilhas interativas */
+.pl-th{min-width:11.5rem;vertical-align:top}
+.pl-th select{margin-top:.25rem;font-size:.8rem}
+.planilha input[type=date]{min-width:9rem}
