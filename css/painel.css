@@ -63,3 +63,7 @@
 .pl-th{min-width:11.5rem;vertical-align:top}
 .pl-th select{margin-top:.25rem;font-size:.8rem}
 .planilha input[type=date]{min-width:9rem}
+
+/* Ponto dos funcionários */
+.fds td{background:var(--bg-alt)!important}
+.pt-in{min-width:6.5rem}

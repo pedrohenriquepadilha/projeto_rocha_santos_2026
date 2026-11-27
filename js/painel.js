@@ -26,7 +26,7 @@ let projetos=[]; try{projetos=JSON.parse(localStorage.getItem('reune-projetos')|
 const P=projetos.find(p=>p.id===localStorage.getItem('reune-projeto-ativo'));
 if(!P){location.replace('criar-projeto.html');throw new Error('Sem projeto ativo')}
 const KD='reune-dados-'+P.id;
-const D={planilhas:[],clientes:[],financeiro:[],orcamentos:[],rh:[],docs:[],agenda:[]};
+const D={planilhas:[],clientes:[],financeiro:[],orcamentos:[],rh:[],docs:[],agenda:[],ponto:[],os:[]};
 try{Object.assign(D,JSON.parse(localStorage.getItem(KD)||'{}'))}catch(e){}
 const salvar=()=>{try{localStorage.setItem(KD,JSON.stringify(D))}catch(e){alert('Não foi possível salvar neste navegador.')}};
 const salvarProjetos=()=>localStorage.setItem('reune-projetos',JSON.stringify(projetos));
@@ -75,7 +75,7 @@ $('#mSalvar').onclick=()=>{
  const {m,id}=ctx,S=SPEC[m],o={};let ok=true;
  S.campos.forEach(c=>{const el=$('#f_'+c.k);o[c.k]=c.t==='number'?(el.value===''?'':+el.value):el.value.trim();const bad=c.req&&!el.value.trim();el.classList.toggle('is-invalid',bad);if(bad)ok=false});
  if(!ok)return;
- if(id)Object.assign(D[m].find(x=>x.id===id),o);else D[m].push({id:uid(),criadoEm:hojeISO(),...o});
+ if(id)Object.assign(D[m].find(x=>x.id===id),o);else D[m].push({id:uid(),criadoEm:hojeISO(),...(S.aoCriar?S.aoCriar():{}),...o});
  salvar();modal().hide();rota();
 };
 
@@ -199,7 +199,7 @@ SPEC.clientes.extra=r=>{const d=String(r.telefone||'').replace(/\D/g,'');return 
 
 // Reúne | módulo Financeiro
 SPEC.financeiro={nome:'Financeiro',item:'lançamento',cor:'--c-financeiro',ord:r=>r.vencimento||'',
- campos:[{k:'tipo',l:'Tipo',t:'select',o:['A receber','A pagar']},{k:'descricao',l:'Descrição',t:'text',req:1},{k:'cliente',l:'Cliente ou fornecedor',t:'text',lista:'clientes'},{k:'valor',l:'Valor (R$)',t:'number',req:1},{k:'vencimento',l:'Vencimento',t:'date',req:1},{k:'status',l:'Situação',t:'select',o:['Pendente','Pago']},{k:'multa',l:'Multa por atraso (%)',t:'number'},{k:'mora',l:'Juros de mora (% ao mês)',t:'number'}],
+ campos:[{k:'tipo',l:'Tipo',t:'select',o:['A receber','A pagar']},{k:'descricao',l:'Descrição',t:'text',req:1},{k:'cliente',l:'Cliente ou fornecedor',t:'text',lista:'clientes'},{k:'valor',l:'Valor (R$)',t:'number',req:1},{k:'vencimento',l:'Vencimento',t:'date',req:1},{k:'status',l:'Situação',t:'select',o:['Pendente','Pago']},{k:'repete',l:'Repete',t:'select',o:['Não','Todo mês']},{k:'multa',l:'Multa por atraso (%)',t:'number'},{k:'mora',l:'Juros de mora (% ao mês)',t:'number'}],
  col:[['vencimento','Vencimento'],['descricao','Descrição'],['cliente','Cliente / fornecedor'],['tipo','Tipo'],['valor','Valor'],['status','Situação']]};
 const atual=r=>{const v=+r.valor||0;if(r.status==='Pago'||!r.vencimento)return v;const d=-dias(r.vencimento);return d>0?v*(1+(+r.multa||0)/100+(+r.mora||0)/100*(d/30)):v};
 SPEC.financeiro.fmt={
@@ -305,7 +305,7 @@ function salvarOrc(){
 ACOES.oitem=async()=>{$('#orcItens').insertAdjacentHTML('beforeend',orcLinha({tipo:'Mão de obra',un:'un',qtd:1}))};
 ACOES.orm=async({e})=>{e.target.closest('tr').remove();orcTotal()};
 document.addEventListener('input',e=>{if(e.target.closest&&(e.target.closest('#orcItens')||e.target.id==='o_desconto'))orcTotal()});
-SPEC.orcamentos.extra=r=>btn('pdf','PDF',`data-id="${r.id}"`)+' '+(r.status==='Aprovado'&&ativo('financeiro')?btn('cobrar','Cobrar',`data-id="${r.id}"`)+' ':'');
+SPEC.orcamentos.extra=r=>btn('pdf','PDF',`data-id="${r.id}"`)+' '+(r.status==='Aprovado'&&ativo('financeiro')?btn('cobrar','Cobrar',`data-id="${r.id}"`)+' ':'')+(r.status==='Aprovado'&&ativo('os')&&!D.os.some(x=>x.orcId===r.id)?btn('gerarOS','Gerar OS',`data-id="${r.id}"`)+' ':'');
 SPEC.orcamentos.avisos=()=>{const p=D.orcamentos.filter(o=>['Novo','Em análise'].includes(o.status)).length;return p?[{t:`${p} orçamento(s) aguardando resposta`,m:'orcamentos',b:'#D98E04'}]:[]};
 function pdf(id){
  const o=D.orcamentos.find(x=>x.id===id),w=window.open('','_blank');
@@ -331,10 +331,128 @@ ACOES.pdf=({id})=>pdf(id);
 
 // Reúne | módulo Funcionários e RH
 SPEC.rh={nome:'Funcionários e RH',item:'funcionário',cor:'--c-rh',
-  campos:[{k:'nome',l:'Nome',t:'text',req:1},{k:'cargo',l:'Cargo',t:'text'},{k:'admissao',l:'Admissão',t:'date'},{k:'salario',l:'Salário (R$)',t:'number'},{k:'feriasIni',l:'Início das férias',t:'date'},{k:'feriasFim',l:'Fim das férias',t:'date'},{k:'obs',l:'Atestados, contratos e observações',t:'area'}],
+  campos:[{k:'nome',l:'Nome',t:'text',req:1},{k:'cargo',l:'Cargo',t:'text'},{k:'admissao',l:'Admissão',t:'date'},{k:'salario',l:'Salário (R$)',t:'number'},{k:'jornada',l:'Jornada diária (horas)',t:'number'},{k:'feriasIni',l:'Início das férias',t:'date'},{k:'feriasFim',l:'Fim das férias',t:'date'},{k:'obs',l:'Atestados, contratos e observações',t:'area'}],
   col:[['nome','Nome'],['cargo','Cargo'],['admissao','Admissão'],['salario','Salário'],['ferias','Férias']]};
 SPEC.rh.fmt={salario:r=>r.salario===''||r.salario==null?'':brl(r.salario),ferias:r=>r.feriasIni?dt(r.feriasIni)+(r.feriasFim?' a '+dt(r.feriasFim):''):''};
 SPEC.rh.avisos=()=>D.rh.filter(f=>{if(!f.feriasIni)return false;const n=dias(f.feriasIni);return n>=0&&n<=30}).map(f=>({t:`Férias de ${f.nome} começam em ${dias(f.feriasIni)} dia(s)`,m:'rh',b:'#5B6CD9'}));
+
+// Reúne | ponto dos funcionários (aba dentro de Funcionários e RH)
+let rhAba='func',pontoFunc='',pontoMes=hojeISO().slice(0,7);
+const DIAS=['dom','seg','ter','qua','qui','sex','sáb'];
+const minH=h=>{if(!h)return null;const [a,b]=h.split(':').map(Number);return a*60+b};
+const fmtH=m=>(m<0?'-':'')+String(Math.floor(Math.abs(m)/60)).padStart(2,'0')+':'+String(Math.abs(m)%60).padStart(2,'0');
+function trab(r){const e=minH(r.entrada),s=minH(r.saida);if(e==null||s==null||s<e)return null;const iv=(r.intervalo===undefined||r.intervalo==='')?60:+r.intervalo;return Math.max(0,s-e-iv)}
+function linhaPonto(f,iso){const r=D.ponto.find(x=>x.func===f.id&&x.data===iso)||{},t=trab(r),wd=new Date(iso+'T00:00:00').getDay(),base=(wd===0||wd===6)?0:Math.round((+f.jornada||8)*60);return {r,t,base,saldo:t==null?null:t-base}}
+const diasMes=m=>{const [y,mm]=m.split('-').map(Number);return [...Array(new Date(y,mm,0).getDate())].map((_,i)=>`${m}-${String(i+1).padStart(2,'0')}`)};
+function resumoPonto(f){
+ let tot=0,dias=0,saldo=0,sem=0;const h=hojeISO();
+ diasMes(pontoMes).forEach(iso=>{const x=linhaPonto(f,iso);if(x.t!=null){tot+=x.t;dias++;saldo+=x.saldo}else if(x.base>0&&iso<=h&&!x.r.entrada&&!x.r.saida)sem++});
+ const k=(v,l,c)=>`<div class="col-6 col-lg-3"><div class="kpi" style="--c:${c}"><b style="font-size:1.5rem">${v}</b>${l}</div></div>`;
+ return `<div class="row g-3 mb-3">${k(fmtH(tot),'Horas trabalhadas','var(--c-rh)')}${k(dias,'Dias trabalhados','var(--c-planilhas)')}${k((saldo>0?'+':'')+fmtH(saldo),'Saldo do mês (horas extras ou devidas)','var(--c-docs)')}${k(sem,'Dias úteis sem registro (feriados não considerados)','var(--c-agenda)')}</div>`}
+function vPonto(){
+ if(!D.rh.length)return '<div class="vazio">Cadastre um funcionário na aba Funcionários para usar o ponto.</div>';
+ if(!D.rh.some(x=>x.id===pontoFunc))pontoFunc=D.rh[0].id;
+ const f=D.rh.find(x=>x.id===pontoFunc);
+ const linhas=diasMes(pontoMes).map(iso=>{const x=linhaPonto(f,iso),wd=new Date(iso+'T00:00:00').getDay(),d=iso.slice(8),inp=(k,tp,v,ex='')=>`<td><input class="form-control form-control-sm pt-in" type="${tp}" data-k="${k}" data-d="${iso}" value="${esc(v??'')}" ${ex} aria-label="${k} dia ${d}"></td>`;
+  return `<tr data-d="${iso}" class="${wd===0||wd===6?'fds':''}"><td>${d} <span class="text-secondary">${DIAS[wd]}</span></td>${inp('entrada','time',x.r.entrada)}${inp('saida','time',x.r.saida)}${inp('intervalo','number',x.r.intervalo??60,'min="0" max="600" step="5"')}<td class="pt-trab">${x.t==null?'—':fmtH(x.t)}</td><td class="pt-saldo">${x.saldo==null?'—':fmtH(x.saldo)}</td></tr>`}).join('');
+ return `<div class="d-flex flex-wrap align-items-end gap-3 mb-3"><div><label class="form-label small mb-1" for="ptFunc">Funcionário</label><select class="form-select form-select-sm" id="ptFunc">${D.rh.map(x=>`<option value="${esc(x.id)}" ${x.id===pontoFunc?'selected':''}>${esc(x.nome)}</option>`).join('')}</select></div><div><label class="form-label small mb-1" for="ptMes">Mês</label><input class="form-control form-control-sm" id="ptMes" type="month" value="${pontoMes}"></div>${btn('bater','Bater ponto agora','','btn-reune')}${btn('ptcsv','Exportar espelho (CSV)')}</div>
+ <p class="small text-secondary">Jornada de ${esc(f.jornada||8)}h por dia útil (altere em Editar funcionário). O intervalo padrão é de 60 minutos. Turnos que viram a noite ainda não são calculados.</p><div id="ptResumo">${resumoPonto(f)}</div>
+ <div class="table-responsive"><table class="table tabela"><thead><tr><th>Dia</th><th>Entrada</th><th>Saída</th><th>Intervalo (min)</th><th>Trabalhado</th><th>Saldo</th></tr></thead><tbody>${linhas}</tbody></table></div>`}
+SPEC.rh.vista=()=>{
+ const tabs=`<ul class="nav nav-tabs mb-3"><li class="nav-item"><button class="nav-link ${rhAba==='func'?'active':''}" data-a="raba" data-aba="func">Funcionários</button></li><li class="nav-item"><button class="nav-link ${rhAba==='ponto'?'active':''}" data-a="raba" data-aba="ponto">Ponto</button></li></ul>`;
+ if(rhAba==='ponto')return head('Funcionários e RH')+tabs+vPonto();
+ const l=vLista('rh'),i=l.indexOf('</div></div>')+12;return l.slice(0,i)+tabs+l.slice(i)};
+ACOES.raba=async({e})=>{rhAba=e.target.closest('[data-a]').dataset.aba;rota()};
+ACOES.bater=async()=>{
+ const f=D.rh.find(x=>x.id===pontoFunc);if(!f)return;
+ const iso=hojeISO(),agora=new Date().toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});
+ let r=D.ponto.find(x=>x.func===f.id&&x.data===iso);if(!r){r={id:uid(),func:f.id,data:iso};D.ponto.push(r)}
+ if(!r.entrada)r.entrada=agora;else if(!r.saida)r.saida=agora;else{alert('O ponto de hoje já tem entrada e saída. Ajuste na tabela, se precisar.');return}
+ pontoMes=iso.slice(0,7);salvar();rota()};
+ACOES.ptcsv=async()=>{
+ const f=D.rh.find(x=>x.id===pontoFunc);if(!f)return;
+ baixar(`ponto-${f.nome.replace(/\s+/g,'-').toLowerCase()}-${pontoMes}.csv`,toCSV([['Data','Dia','Entrada','Saída','Intervalo (min)','Trabalhado','Saldo'],...diasMes(pontoMes).map(iso=>{const x=linhaPonto(f,iso);return [dt(iso),DIAS[new Date(iso+'T00:00:00').getDay()],x.r.entrada||'',x.r.saida||'',x.r.intervalo??60,x.t==null?'':fmtH(x.t),x.saldo==null?'':fmtH(x.saldo)]})]))};
+document.addEventListener('change',e=>{
+ const el=e.target;
+ if(el.id==='ptFunc'){pontoFunc=el.value;rota();return}
+ if(el.id==='ptMes'&&el.value){pontoMes=el.value;rota();return}
+ if(!el.classList||!el.classList.contains('pt-in'))return;
+ const f=D.rh.find(x=>x.id===pontoFunc),iso=el.dataset.d;let r=D.ponto.find(x=>x.func===f.id&&x.data===iso);
+ if(!r){r={id:uid(),func:f.id,data:iso};D.ponto.push(r)}
+ r[el.dataset.k]=el.dataset.k==='intervalo'?(el.value===''?undefined:+el.value):el.value;
+ if(!r.entrada&&!r.saida&&r.intervalo===undefined)D.ponto=D.ponto.filter(x=>x!==r);
+ salvar();const x=linhaPonto(f,iso),tr=el.closest('tr');
+ $('.pt-trab',tr).textContent=x.t==null?'—':fmtH(x.t);$('.pt-saldo',tr).textContent=x.saldo==null?'—':fmtH(x.saldo);$('#ptResumo').innerHTML=resumoPonto(f)});
+
+// Reúne | módulo Ordens de serviço
+const numOS=o=>o.num?String(o.num).padStart(4,'0'):'—';
+const PRIOR=['Baixa','Normal','Alta','Urgente'],STATUS_OS=['Aberta','Em andamento','Aguardando material','Concluída','Cancelada'];
+SPEC.os={nome:'Ordens de serviço',item:'ordem de serviço',cor:'--c-os',dataKey:'abertura',
+ campos:[{k:'cliente',l:'Cliente',t:'text',req:1,lista:'clientes'},{k:'servico',l:'Serviço a executar',t:'text',req:1},{k:'local',l:'Local do serviço',t:'text'},{k:'responsavel',l:'Responsável pela execução',t:'text',lista:'rh'},{k:'prioridade',l:'Prioridade',t:'select',o:PRIOR,def:'Normal'},{k:'status',l:'Situação',t:'select',o:STATUS_OS},{k:'abertura',l:'Data de abertura',t:'date',def:hojeISO()},{k:'prazo',l:'Prazo de entrega',t:'date'},{k:'obs',l:'Observações',t:'area'}],
+ col:[['num','Nº'],['cliente','Cliente'],['servico','Serviço'],['prioridade','Prioridade'],['prazo','Prazo'],['status','Situação']]};
+SPEC.os.aoCriar=()=>({num:Math.max(0,...D.os.map(x=>+x.num||0))+1});
+const badgeOS=(txt,cl)=>`<span class="badge text-bg-${cl}">${txt}</span>`;
+SPEC.os.fmt={
+ num:r=>numOS(r),
+ prioridade:r=>badgeOS(r.prioridade||'Normal',{Baixa:'secondary',Normal:'info',Alta:'warning',Urgente:'danger'}[r.prioridade||'Normal']),
+ prazo:r=>{if(!r.prazo)return '';const fim=['Concluída','Cancelada'].includes(r.status),n=dias(r.prazo);return dt(r.prazo)+(!fim&&n<0?' '+badgeOS('Atrasada','danger'):'')},
+ status:r=>badgeOS(r.status||'Aberta',{'Aberta':'secondary','Em andamento':'primary','Aguardando material':'warning','Concluída':'success','Cancelada':'dark'}[r.status||'Aberta'])};
+SPEC.os.extra=r=>(r.status==='Aberta'?btn('osini','Iniciar',`data-id="${r.id}"`)+' ':'')+(['Aberta','Em andamento','Aguardando material'].includes(r.status)?btn('osfim','Concluir',`data-id="${r.id}"`)+' ':'')+btn('osimp','Imprimir',`data-id="${r.id}"`)+' ';
+SPEC.os.avisos=()=>D.os.filter(x=>!['Concluída','Cancelada'].includes(x.status)&&x.prazo&&dias(x.prazo)<=3).map(x=>{const n=dias(x.prazo);return {t:`OS ${numOS(x)}: ${x.servico} (${n<0?'atrasada':n===0?'prazo hoje':'prazo em '+n+' dia(s)'})`,m:'os',b:n<0?'#dc3545':'#D98E04'}});
+SPEC.os.total=l=>l.filter(x=>!['Concluída','Cancelada'].includes(x.status)).length+' em aberto';
+ACOES.osini=async({id})=>{const r=D.os.find(x=>x.id===id);r.status='Em andamento';r.inicioReal=hojeISO();salvar();rota()};
+ACOES.osfim=async({id})=>{const r=D.os.find(x=>x.id===id);r.status='Concluída';r.conclusao=hojeISO();salvar();rota()};
+ACOES.gerarOS=async({id})=>{
+ const o=D.orcamentos.find(x=>x.id===id);if(D.os.some(x=>x.orcId===id)){alert('Este orçamento já tem uma ordem de serviço.');return}
+ D.os.push({id:uid(),criadoEm:hojeISO(),...SPEC.os.aoCriar(),orcId:id,orcNum:o.num||'',cliente:o.cliente,servico:o.servico,local:o.local||'',responsavel:o.responsavel||'',prioridade:'Normal',status:'Aberta',abertura:hojeISO(),prazo:o.termino||'',obs:o.obs||'',itens:itensOrc(o).map(i=>({desc:i.desc,tipo:i.tipo,un:i.un,qtd:i.qtd}))});
+ salvar();alert('Ordem de serviço criada. Você a encontra no módulo Ordens de serviço.');rota()};
+ACOES.osimp=async({id})=>{
+ const o=D.os.find(x=>x.id===id),w=window.open('','_blank');if(!w){alert('Permita pop-ups para imprimir.');return}
+ const c=D.clientes.find(x=>x.nome.trim().toLowerCase()===String(o.cliente).trim().toLowerCase())||{},lin=(l,v)=>v?`<p><b>${l}:</b> ${esc(v)}</p>`:'';
+ w.document.write(`<!doctype html><meta charset="utf-8"><title>OS ${numOS(o)}</title><style>body{font:15px system-ui,sans-serif;margin:2.5rem;color:#1E2430}h1{color:#1F3A5F;margin:.2rem 0}table{width:100%;border-collapse:collapse;margin:1rem 0}td,th{border-bottom:1px solid #ccc;padding:.45rem;text-align:left}p{margin:.2rem 0}.ass{display:flex;gap:3rem;margin-top:4rem}.ass div{flex:1;border-top:1px solid #333;padding-top:.3rem;text-align:center}</style>
+ <div style="text-align:right"><b>${esc(P.empresa)}</b><br>${P.documento?'CNPJ/CPF: '+esc(P.documento)+'<br>':''}${esc(P.telefone||'')}</div>
+ <h1>Ordem de Serviço Nº ${numOS(o)}</h1><p>Aberta em ${dt(o.abertura||o.criadoEm)} · Prazo: ${o.prazo?dt(o.prazo):'—'} · Prioridade: ${esc(o.prioridade||'Normal')} · Situação: ${esc(o.status)}${o.orcNum?' · Orçamento Nº '+String(o.orcNum).padStart(4,'0'):''}</p><hr>
+ <p><b>Cliente:</b> ${esc(o.cliente)}${c.telefone?' · '+esc(c.telefone):''}</p>${lin('Local',o.local)}${lin('Responsável pela execução',o.responsavel)}${lin('Serviço',o.servico)}
+ ${(o.itens||[]).length?`<table><tr><th>Item</th><th>Tipo</th><th>Un.</th><th>Qtd.</th><th>Conferido</th></tr>${o.itens.map(i=>`<tr><td>${esc(i.desc)}</td><td>${esc(i.tipo)}</td><td>${esc(i.un)}</td><td>${i.qtd}</td><td>☐</td></tr>`).join('')}</table>`:''}
+ ${lin('Observações',o.obs)}<p style="margin-top:1.2rem">Executado em ____/____/______ &nbsp; Horário: ____:____ às ____:____</p>
+ <div class="ass"><div>${esc(o.responsavel||'Responsável pela execução')}</div><div>${esc(o.cliente)} (conferência)</div></div><script>onload=()=>print()<\/script>`);
+ w.document.close()};
+
+// Reúne | automações simples (rodam quando alguém entra no painel)
+const AUTO_PAD={recusarVencidos:false,orcParadoDias:7,recorrencia:true,backupDias:30};
+const AUTO=()=>({...AUTO_PAD,...(P.auto||{})});
+const KAU='reune-auto-'+P.id;
+const lerAuto=()=>{try{return JSON.parse(localStorage.getItem(KAU)||'[]')}catch(e){return []}};
+function registrarAuto(msgs){try{const a=lerAuto();msgs.forEach(m=>a.push({quando:new Date().toISOString(),msg:m}));localStorage.setItem(KAU,JSON.stringify(a.slice(-50)))}catch(e){}}
+function executarAutomacoes(){
+ const a=AUTO(),log=[];let mudou=false;
+ if(a.recusarVencidos&&ativo('orcamentos'))D.orcamentos.forEach(o=>{if(['Novo','Em análise'].includes(o.status)&&o.validade&&dias(o.validade)<0){o.status='Recusado';o.recusadoAuto=true;mudou=true;log.push(`Orçamento ${numOrc(o)} de ${o.cliente} marcado como Recusado (validade vencida)`)}});
+ if(a.recorrencia&&ativo('financeiro')){
+  for(let n=0;n<12;n++){
+   const x=D.financeiro.find(q=>q.repete==='Todo mês'&&!q.proximoGerado&&q.vencimento&&dias(q.vencimento)<=5);if(!x)break;
+   const novo={...x,id:uid(),vencimento:mais(x.vencimento,'Mensal',1),status:'Pendente',proximoGerado:false,criadoEm:hojeISO(),origemId:x.id};delete novo.pagoEm;
+   x.proximoGerado=true;D.financeiro.push(novo);mudou=true;log.push(`Conta recorrente criada: ${x.descricao} (vence em ${dt(novo.vencimento)})`)}}
+ if(mudou){salvar();registrarAuto(log)}
+ return log}
+function avisosAuto(){
+ const a=AUTO(),r=[];
+ if(a.orcParadoDias>0&&ativo('orcamentos'))D.orcamentos.filter(o=>['Novo','Em análise'].includes(o.status)&&o.criadoEm&&-dias(o.criadoEm)>=a.orcParadoDias).forEach(o=>r.push({t:`Orçamento ${numOrc(o)} de ${o.cliente} sem resposta há ${-dias(o.criadoEm)} dias`,m:'orcamentos',b:'#D98E04'}));
+ if(a.backupDias>0&&papel!=='gerente'){const u=P.ultimoBackup,d=u?-dias(u.slice(0,10)):null;if(d===null||d>=a.backupDias)r.push({t:u?`Último backup há ${d} dias. Baixe um novo em Configurações.`:'Você ainda não fez backup dos dados. Baixe um em Configurações.',m:'config',b:'#dc3545'})}
+ return r}
+function formAuto(){
+ const a=AUTO(),log=lerAuto().slice(-8).reverse();
+ const chk=(id,v,l)=>`<div class="col-12"><div class="form-check"><input class="form-check-input" type="checkbox" id="${id}" ${v?'checked':''}><label class="form-check-label" for="${id}">${l}</label></div></div>`;
+ const num=(id,l,v)=>`<div class="col-md-6"><label class="form-label" for="${id}">${l}</label><input class="form-control" id="${id}" type="number" min="0" max="365" value="${v}"></div>`;
+ return `<hr class="my-4"><h2 class="h4">Automações</h2><p class="small text-secondary">Rodam sozinhas quando alguém entra no painel. Como não existe servidor, nada acontece com o site fechado.</p><div class="row g-3">`+
+  chk('a_recorrencia',a.recorrencia,'Criar a próxima conta dos lançamentos marcados como <b>Repete: Todo mês</b> (a partir de 5 dias antes do vencimento)')+
+  chk('a_recusar',a.recusarVencidos,'Marcar como <b>Recusado</b> os orçamentos Novos ou Em análise cuja validade venceu')+
+  num('a_parado','Avisar orçamentos sem resposta após (dias, 0 desliga)',a.orcParadoDias)+num('a_backup','Lembrar de fazer backup após (dias, 0 desliga)',a.backupDias)+
+  `</div><div class="mt-3">${btn('salvarauto','Salvar automações','','btn-reune')}</div>`+
+  (log.length?`<h3 class="h6 mt-4">Últimas execuções</h3><ul class="small">${log.map(x=>`<li>${new Date(x.quando).toLocaleString('pt-BR')}: ${esc(x.msg)}</li>`).join('')}</ul>`:'')}
+ACOES.salvarauto=async()=>{
+ const n=id=>Math.max(0,Math.min(365,Math.floor(+$('#'+id).value||0)));
+ P.auto={recorrencia:$('#a_recorrencia').checked,recusarVencidos:$('#a_recusar').checked,orcParadoDias:n('a_parado'),backupDias:n('a_backup')};
+ salvarProjetos();alert('Automações salvas.');rota()};
 
 // Reúne | módulo Documentos
 SPEC.docs={nome:'Documentos',item:'documento',cor:'--c-docs',
@@ -406,7 +524,7 @@ document.addEventListener('change',e=>{if(e.target.id==='gPer'){periodoGraf=+e.t
 $('#tema').addEventListener('click',()=>setTimeout(()=>{if((location.hash||'#painel')==='#painel')rota()},80));
 
 // Reúne | tela inicial do painel e avisos
-function alertas(){return P.modulos.filter(ativo).flatMap(m=>SPEC[m].avisos?SPEC[m].avisos():[]);}
+function alertas(){return P.modulos.filter(ativo).flatMap(m=>SPEC[m].avisos?SPEC[m].avisos():[]).concat(avisosAuto());}
 function vPainel(){
  const av=alertas();
  return head('Painel')+`<div class="row g-3 mb-4">${P.modulos.filter(ativo).map(m=>`<div class="col-6 col-lg-4 col-xl"><a class="kpi" style="--c:var(${SPEC[m].cor})" href="#${m}"><b>${D[m].length}</b>${SPEC[m].nome}</a></div>`).join('')}</div>
@@ -462,11 +580,11 @@ function vConfig(){
  <label class="form-label mt-3" for="cLogo">Logo da empresa (aparece no PDF do orçamento)</label><input class="form-control mb-1" id="cLogo" type="file" accept="image/png,image/jpeg"><div class="small text-secondary">${P.logo?'Já existe uma logo salva. Envie outra para trocar.':'PNG ou JPG, até 300 KB.'}</div><label class="form-label mt-3" for="cSenhaDono">Nova senha do Dono e RH (deixe em branco para manter)</label><input class="form-control mb-1" id="cSenhaDono" type="password" minlength="6" autocomplete="new-password">
  <label class="form-label mt-3" for="cSenha">Nova senha dos gerentes (deixe em branco para manter)</label><input class="form-control mb-3" id="cSenha" type="password" minlength="6" autocomplete="new-password">
  <div class="d-flex flex-wrap gap-2">${btn('salvarcfg','Salvar alterações','','btn-reune')}${btn('bkp','Baixar backup (JSON)')}</div><div class="text-danger small mt-2" id="cErro"></div></div>
- <div class="col-lg-5"><h2 class="h5">Seus projetos</h2>${projetos.map(p=>`<div class="aviso" style="--b:var(${p.cor})">${esc(p.nomeEspaco)} ${p.id===P.id?'<span class="badge text-bg-secondary">atual</span>':btn('trocar','Abrir',`data-id="${p.id}"`)}</div>`).join('')}<a class="btn btn-outline-reune btn-sm" href="criar-projeto.html">Novo projeto</a></div></div>${formEmpresa()}`;
+ <div class="col-lg-5"><h2 class="h5">Seus projetos</h2>${projetos.map(p=>`<div class="aviso" style="--b:var(${p.cor})">${esc(p.nomeEspaco)} ${p.id===P.id?'<span class="badge text-bg-secondary">atual</span>':btn('trocar','Abrir',`data-id="${p.id}"`)}</div>`).join('')}<a class="btn btn-outline-reune btn-sm" href="criar-projeto.html">Novo projeto</a></div></div>${formEmpresa()}${formAuto()}`;
 }
 
 
-ACOES.bkp=async({m,id,e})=>{
+ACOES.bkp=async({m,id,e})=>{P.ultimoBackup=new Date().toISOString();salvarProjetos();
  baixar(`reune-backup-${P.id}.json`,JSON.stringify({projeto:{...P,gerente:{ativo:P.gerente.ativo}},dados:D},null,2),'application/json');
 };
 ACOES.trocar=async({m,id,e})=>{
@@ -517,7 +635,7 @@ function registrar(nome,perfil,ok){try{const a=lerAc();a.push({nome,perfil,quand
 function iniciar(nome,perfil){
  papel=perfil==='gerente'?'gerente':'dono';
  sessionStorage.setItem('reune-papel',papel);sessionStorage.setItem('reune-usuario',JSON.stringify({nome,perfil,projeto:P.id}));
- $('#entrada').hidden=true;aplicar();$('#nomeEspaco').textContent=P.nomeEspaco+' · '+nome+' ('+PERFIS[perfil]+')';rota()}
+ $('#entrada').hidden=true;aplicar();$('#nomeEspaco').textContent=P.nomeEspaco+' · '+nome+' ('+PERFIS[perfil]+')';executarAutomacoes();rota()}
 function mostrarEntrada(){
  const sel=$('#entPerfil');$('#entrada').hidden=false;$('#entEspaco').textContent=P.nomeEspaco;
  if(!P.gerente.ativo)sel.querySelector('[value="gerente"]').remove();
@@ -542,5 +660,5 @@ function vFrequencia(){
 ACOES.freqcsv=async()=>baixar('reune-frequencia.csv',toCSV([['Data e hora','Nome','Perfil','Resultado'],...lerAc().map(x=>[new Date(x.quando).toLocaleString('pt-BR'),x.nome,PERFIS[x.perfil],x.ok?'Entrou':'Senha errada'])]));
 aplicar();
 const U=(()=>{try{return JSON.parse(sessionStorage.getItem('reune-usuario')||'null')}catch(e){return null}})();
-if(papel&&U&&U.projeto===P.id){$('#nomeEspaco').textContent=P.nomeEspaco+' · '+U.nome+' ('+PERFIS[U.perfil]+')';rota()}
+if(papel&&U&&U.projeto===P.id){$('#nomeEspaco').textContent=P.nomeEspaco+' · '+U.nome+' ('+PERFIS[U.perfil]+')';executarAutomacoes();rota()}
 else{papel=null;sessionStorage.removeItem('reune-papel');mostrarEntrada()}

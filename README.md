@@ -12,7 +12,8 @@ Plataforma web para pequenas e médias empresas organizarem **clientes, orçamen
 - **Clientes:** cadastro, histórico de orçamentos e atalho para WhatsApp.
 - **Orçamentos:** vários itens (mão de obra, material, equipamento), desconto, validade, prazos, pagamento, garantia e PDF com os dados da empresa.
 - **Financeiro:** contas a pagar e a receber, parcelamento (juros simples ou compostos, a partir de uma parcela), multa e juros de mora.
-- **Funcionários e RH, Documentos (com avisos de vencimento) e Agenda** com calendário.
+- **Ordens de serviço** geradas a partir de orçamentos aprovados, com prazo, prioridade, andamento e impressão.
+- **Funcionários e RH** (com ponto e espelho do mês), **Documentos** (com avisos de vencimento) e **Agenda** com calendário.
 - **Planilhas interativas:** tipos de coluna, ordenação, filtro, cálculos no rodapé, importação e exportação de CSV e gráfico rápido.
 - **Organização por mês ou dia** em todas as listas, modo escuro e backup em JSON.
 

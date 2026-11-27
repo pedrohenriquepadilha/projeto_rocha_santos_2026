@@ -4,6 +4,7 @@ const MODULOS = [
   { id: 'clientes',    nome: 'Clientes',         desc: 'Cadastro de clientes e fornecedores com histórico',   cor: '--c-clientes' },
   { id: 'orcamentos', nome: 'Orçamentos',       desc: 'Cálculo automático e PDF com a logo da empresa',      cor: '--c-orcamentos' },
   { id: 'financeiro', nome: 'Financeiro',       desc: 'Contas a pagar e a receber, com resumo do caixa',     cor: '--c-financeiro' },
+  { id: 'os',         nome: 'Ordens de serviço', desc: 'Controle da execução, com prazo, prioridade e impressão', cor: '--c-os' },
   { id: 'rh',         nome: 'Funcionários e RH', desc: 'Cadastro, férias, atestados, contratos e ponto',      cor: '--c-rh' },
   { id: 'docs',       nome: 'Documentos',       desc: 'Arquivos organizados e avisos de vencimento',         cor: '--c-docs' },
   { id: 'agenda',     nome: 'Agenda',           desc: 'Compromissos internos e horários para clientes',      cor: '--c-agenda' }
@@ -11,9 +12,9 @@ const MODULOS = [
 
 // Módulos sugeridos por ramo (vazio = todos)
 const SUGESTOES = {
-  construcao: ['clientes', 'orcamentos', 'financeiro', 'rh', 'docs', 'agenda'],
+  construcao: ['clientes', 'orcamentos', 'os', 'financeiro', 'rh', 'docs', 'agenda'],
   comercio: ['planilhas', 'clientes', 'orcamentos', 'financeiro', 'rh'],
-  servicos: ['clientes', 'orcamentos', 'financeiro', 'agenda', 'planilhas', 'docs'],
+  servicos: ['clientes', 'orcamentos', 'os', 'financeiro', 'agenda', 'planilhas', 'docs'],
   industria: ['planilhas', 'financeiro', 'rh', 'docs'],
   saude: ['clientes', 'agenda', 'rh', 'docs'],
   educacao: ['clientes', 'agenda', 'rh', 'docs'],

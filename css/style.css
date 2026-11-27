@@ -1,7 +1,7 @@
 /* ===== Tokens (paleta do Reúne) ===== */
 :root{
   --petroleo:#1F3A5F; --verde:#1F9E8F; --gelo:#F6F7F9; --grafite:#1E2430; --apoio:#6B7686;
-  --c-planilhas:#2E9E6B; --c-orcamentos:#D98E04; --c-rh:#5B6CD9; --c-docs:#2A8FBF; --c-agenda:#E2674F; --c-clientes:#8A5CC2; --c-financeiro:#C2417A;
+  --c-planilhas:#2E9E6B; --c-orcamentos:#D98E04; --c-rh:#5B6CD9; --c-docs:#2A8FBF; --c-agenda:#E2674F; --c-clientes:#8A5CC2; --c-financeiro:#C2417A; --c-os:#4F8A8B;
   --bg:var(--gelo); --bg-alt:#E9EDF2; --superficie:#fff; --texto:var(--grafite); --texto-suave:var(--apoio);
   --primaria:var(--petroleo); --acao:var(--verde); --borda:#D9DFE7;
   --fonte-titulo:'Bricolage Grotesque',system-ui,sans-serif;
