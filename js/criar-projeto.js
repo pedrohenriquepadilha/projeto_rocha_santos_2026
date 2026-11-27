@@ -204,4 +204,10 @@ document.getElementById('ramo').addEventListener('change', e => {
   document.getElementById('ramoOutro').required = outro;
 });
 
+// Atalho vindo da página inicial: criar-projeto.html?ramo=construcao
+(function () {
+  const r = new URLSearchParams(location.search).get('ramo'), campo = document.getElementById('ramo');
+  if (r && Object.prototype.hasOwnProperty.call(SUGESTOES, r)) { campo.value = r; campo.dispatchEvent(new Event('change')); }
+})();
+
 mostrar(0);

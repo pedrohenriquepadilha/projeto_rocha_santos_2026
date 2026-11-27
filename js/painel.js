@@ -423,6 +423,36 @@ function vBusca(){
 $('#busca').addEventListener('input',e=>{busca=e.target.value.trim();if(busca){location.hash='busca';rota()}else{location.hash='painel';rota()}});
 
 // Reúne | configurações, backup e troca de projeto
+// ===== Dados da empresa (editáveis em Configurações) =====
+function docValido(v){
+ const d=String(v).replace(/\D/g,'');
+ if(!/^\d+$/.test(d)||/^(\d)\1+$/.test(d))return false;
+ if(d.length===11){const c=n=>{let s=0;for(let i=0;i<n;i++)s+=+d[i]*(n+1-i);return (s*10%11)%10};return c(9)===+d[9]&&c(10)===+d[10]}
+ if(d.length===14){const c=n=>{const w=n===12?[5,4,3,2,9,8,7,6,5,4,3,2]:[6,5,4,3,2,9,8,7,6,5,4,3,2];let s=0;for(let i=0;i<n;i++)s+=+d[i]*w[i];const r=s%11;return r<2?0:11-r};return c(12)===+d[12]&&c(13)===+d[13]}
+ return false}
+const mascaraDoc=v=>{const d=v.replace(/\D/g,'').slice(0,14);return d.length<=11?d.replace(/(\d{3})(\d)/,'$1.$2').replace(/(\d{3})(\d)/,'$1.$2').replace(/(\d{3})(\d{1,2})$/,'$1-$2'):d.replace(/^(\d{2})(\d)/,'$1.$2').replace(/^(\d{2})\.(\d{3})(\d)/,'$1.$2.$3').replace(/\.(\d{3})(\d)/,'.$1/$2').replace(/(\d{4})(\d)/,'$1-$2')};
+document.addEventListener('input',e=>{if(e.target.id==='e_documento')e.target.value=mascaraDoc(e.target.value)});
+const RAMOS_CFG={construcao:'Construção e reformas',comercio:'Comércio e varejo',servicos:'Prestação de serviços',industria:'Indústria',saude:'Saúde e bem-estar',educacao:'Educação',alimentacao:'Alimentação',tecnologia:'Tecnologia',outro:'Outro'};
+const TAMANHOS=['Autônomo ou MEI','Pequena (até 20 pessoas)','Média (21 a 100 pessoas)','Grande (mais de 100 pessoas)'];
+function formEmpresa(){
+ const f=(id,l,v,x='',c='col-md-6')=>`<div class="${c}"><label class="form-label" for="e_${id}">${l}</label><input class="form-control" id="e_${id}" value="${esc(v)}" ${x}></div>`;
+ const s=(id,l,op,v)=>`<div class="col-md-6"><label class="form-label" for="e_${id}">${l}</label><select class="form-select" id="e_${id}">${op.map(([k,x])=>`<option value="${esc(k)}" ${k===v?'selected':''}>${esc(x)}</option>`).join('')}</select></div>`;
+ return `<hr class="my-4"><h2 class="h4">Dados da empresa</h2><p class="small text-secondary">Esses dados aparecem no PDF dos orçamentos. Só Dono e RH podem alterar.</p><div class="row g-3">`+
+  f('empresa','Razão social (ou nome completo)',P.empresa,'maxlength="80"')+f('fantasia','Nome fantasia (opcional)',P.fantasia,'maxlength="80"')+
+  f('documento','CNPJ ou CPF',P.documento,'inputmode="numeric" maxlength="18" placeholder="00.000.000/0000-00"')+f('telefone','Telefone',P.telefone,'type="tel" maxlength="20"')+
+  f('email','E-mail',P.email,'type="email" maxlength="80"')+f('cidade','Cidade e estado',P.cidade,'maxlength="80"')+
+  f('endereco','Endereço (rua, número, bairro e CEP)',P.endereco,'maxlength="140"','col-12')+
+  s('ramo','Ramo de atuação',Object.entries(RAMOS_CFG),P.ramo)+f('ramoOutro','Qual é o ramo? (preencha se escolheu "Outro")',P.ramoOutro,'maxlength="80"')+
+  s('tamanho','Tamanho da empresa',TAMANHOS.map(x=>[x,x]),P.tamanho)+f('funcionarios','Número de funcionários',P.funcionarios,'type="number" min="0" max="100000"')+
+  `<div class="col-12"><label class="form-label" for="e_objetivo">Objetivo do projeto</label><textarea class="form-control" id="e_objetivo" rows="3" maxlength="500">${esc(P.objetivo)}</textarea></div></div><div class="text-danger small mt-2" id="eErro" role="alert"></div><div class="mt-3">${btn('salvaremp','Salvar dados da empresa','','btn-reune')}</div>`}
+ACOES.salvaremp=async()=>{
+ const v=id=>$('#e_'+id).value.trim(),err=$('#eErro');
+ const e=!v('empresa')?'Informe a razão social.':!docValido(v('documento'))?'CNPJ ou CPF inválido.':!v('telefone')?'Informe o telefone.':!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v('email'))?'Informe um e-mail válido.':!v('endereco')?'Informe o endereço.':!v('cidade')?'Informe a cidade.':(v('ramo')==='outro'&&!v('ramoOutro'))?'Descreva o ramo da empresa.':v('objetivo').length<10?'Escreva o objetivo (pelo menos 10 caracteres).':'';
+ if(e){err.textContent=e;return}
+ err.textContent='';
+ Object.assign(P,{empresa:v('empresa'),fantasia:v('fantasia'),documento:v('documento'),telefone:v('telefone'),email:v('email'),cidade:v('cidade'),endereco:v('endereco'),ramo:v('ramo'),ramoOutro:v('ramo')==='outro'?v('ramoOutro'):'',tamanho:v('tamanho'),funcionarios:Number(v('funcionarios'))||0,objetivo:v('objetivo')});
+ salvarProjetos();alert('Dados da empresa salvos.');rota()};
+
 function vConfig(){
  return head('Configurações')+`<div class="row g-3"><div class="col-lg-7">
  <label class="form-label" for="cNome">Nome do espaço</label><input class="form-control mb-3" id="cNome" value="${esc(P.nomeEspaco)}">
@@ -432,7 +462,7 @@ function vConfig(){
  <label class="form-label mt-3" for="cLogo">Logo da empresa (aparece no PDF do orçamento)</label><input class="form-control mb-1" id="cLogo" type="file" accept="image/png,image/jpeg"><div class="small text-secondary">${P.logo?'Já existe uma logo salva. Envie outra para trocar.':'PNG ou JPG, até 300 KB.'}</div><label class="form-label mt-3" for="cSenhaDono">Nova senha do Dono e RH (deixe em branco para manter)</label><input class="form-control mb-1" id="cSenhaDono" type="password" minlength="6" autocomplete="new-password">
  <label class="form-label mt-3" for="cSenha">Nova senha dos gerentes (deixe em branco para manter)</label><input class="form-control mb-3" id="cSenha" type="password" minlength="6" autocomplete="new-password">
  <div class="d-flex flex-wrap gap-2">${btn('salvarcfg','Salvar alterações','','btn-reune')}${btn('bkp','Baixar backup (JSON)')}</div><div class="text-danger small mt-2" id="cErro"></div></div>
- <div class="col-lg-5"><h2 class="h5">Seus projetos</h2>${projetos.map(p=>`<div class="aviso" style="--b:var(${p.cor})">${esc(p.nomeEspaco)} ${p.id===P.id?'<span class="badge text-bg-secondary">atual</span>':btn('trocar','Abrir',`data-id="${p.id}"`)}</div>`).join('')}<a class="btn btn-outline-reune btn-sm" href="criar-projeto.html">Novo projeto</a></div></div>`;
+ <div class="col-lg-5"><h2 class="h5">Seus projetos</h2>${projetos.map(p=>`<div class="aviso" style="--b:var(${p.cor})">${esc(p.nomeEspaco)} ${p.id===P.id?'<span class="badge text-bg-secondary">atual</span>':btn('trocar','Abrir',`data-id="${p.id}"`)}</div>`).join('')}<a class="btn btn-outline-reune btn-sm" href="criar-projeto.html">Novo projeto</a></div></div>${formEmpresa()}`;
 }
 
 

@@ -68,3 +68,8 @@ a:focus-visible,button:focus-visible{outline:3px solid var(--acao);outline-offse
 /* ===== Meus projetos ===== */
 .proj-meta{color:var(--texto-suave);font-size:.95rem}
 .proj-acoes{display:flex;flex-wrap:wrap;gap:.5rem;margin-top:1rem}
+
+/* ===== Para quem é ===== */
+a.modulo{display:block;text-decoration:none;color:var(--texto);transition:transform .15s,border-color .15s}
+a.modulo:hover{transform:translateY(-3px);border-color:var(--c)}
+.modulo .mais{display:inline-block;margin-top:.75rem;color:var(--acao);font-weight:600;font-size:.95rem}
