@@ -67,3 +67,6 @@
 /* Ponto dos funcionários */
 .fds td{background:var(--bg-alt)!important}
 .pt-in{min-width:6.5rem}
+
+/* Celular: a busca ocupa uma linha própria em vez de encolher */
+@media (max-width:575.98px){.topo{flex-wrap:wrap}.topo .busca{order:9;flex:1 0 100%;max-width:none;margin-left:0}}
