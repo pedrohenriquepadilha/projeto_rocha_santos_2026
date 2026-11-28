@@ -15,7 +15,7 @@ Plataforma web para pequenas e médias empresas organizarem **clientes, orçamen
 - **Ordens de serviço** geradas a partir de orçamentos aprovados, com prazo, prioridade, andamento e impressão.
 - **Funcionários e RH** (com ponto e espelho do mês), **Documentos** (com avisos de vencimento) e **Agenda** com calendário.
 - **Planilhas interativas:** tipos de coluna, ordenação, filtro, cálculos no rodapé, importação e exportação de CSV e gráfico rápido.
-- **Organização por mês ou dia** em todas as listas, modo escuro e backup em JSON.
+- **Organização por mês ou dia** em todas as listas, modo escuro, exportação em Excel e CSV, e **backup em JSON com restauração** (as senhas não vão no arquivo).
 
 ## Como rodar
 
@@ -45,6 +45,7 @@ HTML5, CSS3 (variáveis, modo escuro), JavaScript, [Bootstrap 5](https://getboot
 
 - **Sem banco de dados:** os dados e as senhas (guardadas como hash SHA-256) ficam só no navegador de quem usa. Quem tem acesso ao navegador consegue ler ou alterar os dados.
 - Não há login real, compartilhamento entre aparelhos nem envio de arquivos.
+- O **ponto** é um controle interno de horas e **não substitui** um sistema de registro que atenda à Portaria MTP 671/2021.
 - Os campos de orçamento seguem o que costuma ser exigido em serviços, mas **não são aconselhamento jurídico**.
 - Use apenas **dados fictícios** em demonstrações (LGPD).
 

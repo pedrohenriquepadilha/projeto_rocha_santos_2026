@@ -85,7 +85,10 @@
     const novo = `<div class="col-md-6 col-lg-4"><article class="modulo" style="--c:var(--apoio)">
         <h3>Novo projeto</h3><p>Crie o espaço de outra empresa.</p>
         <div class="proj-acoes"><a class="btn btn-outline-reune btn-sm" href="criar-projeto.html">Criar projeto</a></div></article></div>`;
-    lista.innerHTML = cards + novo + (projetos.some(p => p.demo) ? '' : cartaoDemo());
+    const rest = `<div class="col-md-6 col-lg-4"><article class="modulo" style="--c:var(--apoio)">
+        <h3>Restaurar backup</h3><p class="proj-meta">Recria um projeto a partir de um arquivo de backup (.json) baixado no Reúne. As senhas não vão no arquivo, então você criará de novo.</p>
+        <div class="proj-acoes"><label class="btn btn-outline-reune btn-sm mb-0">Escolher arquivo<input type="file" id="fImpBkp" accept=".json,application/json" hidden></label></div></article></div>`;
+    lista.innerHTML = cards + novo + (projetos.some(p => p.demo) ? '' : cartaoDemo()) + rest;
   }
 
   lista.addEventListener('click', e => {
@@ -103,6 +106,40 @@
         desenhar();
       }
     } catch (err) { alert('Não foi possível acessar o armazenamento do navegador.'); }
+  });
+
+  // ===== Restaurar backup como novo projeto =====
+  const DADOS = ['planilhas','clientes','financeiro','orcamentos','rh','docs','agenda','ponto','os'];
+  const MODS = ['planilhas','clientes','orcamentos','financeiro','os','rh','docs','agenda'];
+  function restaurar(o) {
+    const p = o && o.projeto;
+    if (!p || typeof p !== 'object' || typeof p.empresa !== 'string' || !o.dados || typeof o.dados !== 'object') throw new Error('invalido');
+    const id = 'r' + Date.now().toString(36), dados = {};
+    DADOS.forEach(k => {
+      const v = Array.isArray(o.dados[k]) ? o.dados[k] : [];
+      dados[k] = v.filter(x => x && typeof x === 'object' && !Array.isArray(x)).map(x => ({ ...x, id: String(x.id ?? '').replace(/[^\w-]/g, '') || Math.random().toString(36).slice(2, 9) }));
+    });
+    const proj = { ...p, id, modulos: (Array.isArray(p.modulos) ? p.modulos : []).filter(m => MODS.includes(m)),
+      cor: /^--[\w-]+$/.test(p.cor) ? p.cor : '--petroleo', gerente: { ativo: !!(p.gerente && p.gerente.ativo), senhaHash: null }, restauradoEm: new Date().toISOString() };
+    delete proj.donoSenhaHash; delete proj.demo;
+    if (!proj.modulos.length) proj.modulos = ['planilhas'];
+    localStorage.setItem('reune-projetos', JSON.stringify([...ler(), proj]));
+    localStorage.setItem('reune-dados-' + id, JSON.stringify(dados));
+    return proj;
+  }
+  lista.addEventListener('change', e => {
+    if (e.target.id !== 'fImpBkp' || !e.target.files[0]) return;
+    const arq = e.target.files[0]; e.target.value = '';
+    if (arq.size > 8 * 1024 * 1024) { alert('Arquivo grande demais para ser um backup do Reúne.'); return; }
+    const rd = new FileReader();
+    rd.onload = () => {
+      try {
+        const proj = restaurar(JSON.parse(String(rd.result)));
+        desenhar();
+        alert(`Backup restaurado como o projeto "${proj.nomeEspaco || proj.empresa}".\n\nNo primeiro acesso, crie a senha do Dono e RH.${proj.gerente.ativo ? ' Os gerentes terão uma nova senha definida em Configurações.' : ''}`);
+      } catch (err) { alert('Este arquivo não parece ser um backup válido do Reúne.'); }
+    };
+    rd.readAsText(arq);
   });
 
   desenhar();

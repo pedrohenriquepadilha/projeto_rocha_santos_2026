@@ -54,7 +54,7 @@ function vLista(m){
  if(FILTRO.modo==='nenhum')corpo=L.map(lin).join('');
  else{const G={};L.forEach(r=>{const k=FILTRO.modo==='dia'?chave(S,r):chave(S,r).slice(0,7);(G[k]=G[k]||[]).push(r)});
   corpo=Object.keys(G).sort((a,b)=>!a?1:!b?-1:a.localeCompare(b)).map(k=>`<tr class="grupo"><td colspan="${S.col.length+1}"><b>${k?(FILTRO.modo==='dia'?dt(k):nomeMes(k)):'Sem data'}</b> <span class="text-secondary">· ${G[k].length} registro(s)${S.total?' · '+S.total(G[k]):''}</span></td></tr>`+G[k].map(lin).join('')).join('')}
- return head(S.nome,btn('novo','Novo '+S.item,`data-m="${m}"`,'btn-reune')+btn('csv','Exportar CSV',`data-m="${m}"`))+barraData()+
+ return head(S.nome,btn('novo','Novo '+S.item,`data-m="${m}"`,'btn-reune')+btn('csv','Exportar CSV',`data-m="${m}"`)+btn('xlsx','Exportar Excel',`data-m="${m}"`))+barraData()+
  (L.length?`<div class="table-responsive"><table class="table tabela"><thead><tr>${S.col.map(c=>`<th>${c[1]}</th>`).join('')}<th></th></tr></thead><tbody>${corpo}</tbody></table></div>`:`<div class="vazio">${D[m].length?'Nenhum registro neste período.':`Nenhum registro ainda. Clique em "Novo ${S.item}" para começar.`}</div>`);
 }
 let ctx=null; const modal=()=>bootstrap.Modal.getOrCreateInstance($('#modal'));
@@ -139,7 +139,7 @@ function vPlanilhas(){
   (D.planilhas.length?`<div class="row g-3">${D.planilhas.map(p=>`<div class="col-md-6 col-xl-4"><a href="#planilhas" class="kpi" style="--c:var(--c-planilhas)" data-a="fabrir" data-id="${p.id}"><b>${esc(p.nome)}</b>${p.linhas.length} linhas · ${p.cab.length} colunas</a></div>`).join('')}</div>`:'<div class="vazio">Nenhuma planilha ainda. Crie uma ou importe um CSV (no Excel: Salvar como CSV).</div>');}
  if(ultimaFolha!==f.id){ultimaFolha=f.id;ordPl={c:-1,d:1};filtroPl=''}
  garantir(f);
- const ex=btn('fvoltar','Voltar')+btn('flinha','+ Linha')+btn('fcol','+ Coluna')+btn('fmcol','− Coluna')+btn('fgraf',grafPl?'Ocultar gráfico':'Gráfico')+btn('fcsv','Exportar CSV')+btn('fdel','Excluir');
+ const ex=btn('fvoltar','Voltar')+btn('flinha','+ Linha')+btn('fcol','+ Coluna')+btn('fmcol','− Coluna')+btn('fgraf',grafPl?'Ocultar gráfico':'Gráfico')+btn('fcsv','Exportar CSV')+btn('fxlsx','Exportar Excel')+btn('fdel','Excluir');
  const sel=(cl,c,op,v,l)=>`<select class="form-select form-select-sm ${cl}" data-c="${c}" aria-label="${l}">${op.map(x=>`<option ${x===v?'selected':''}>${x}</option>`).join('')}</select>`;
  const th=f.cab.map((h,i)=>`<th class="pl-th"><div class="d-flex gap-1"><input class="cel cab" data-c="${i}" value="${esc(h)}" aria-label="Nome da coluna ${i+1}"><button type="button" class="btn btn-sm" data-a="fordem" data-c="${i}" aria-label="Ordenar por ${esc(h)}">${ordPl.c===i?(ordPl.d>0?'▲':'▼'):'↕'}</button></div>${sel('pl-tipo',i,TP,f.tipos[i],'Tipo da coluna')}${sel('pl-calc',i,CALC,f.calc[i],'Cálculo do rodapé')}</th>`).join('');
  return head(esc(f.nome),ex)+`<div class="d-flex flex-wrap gap-2 align-items-center mb-2"><input class="form-control form-control-sm" style="max-width:20rem" id="plBusca" type="search" placeholder="Filtrar linhas…" value="${esc(filtroPl)}" aria-label="Filtrar linhas"><span class="small text-secondary">Em cada coluna: ↕ ordena, depois escolha o tipo e o cálculo do rodapé.</span></div>`+(grafPl?painelGraf(f):'')+
@@ -283,18 +283,19 @@ function abrirOrc(id){
  const F=(i,l,c,col='col-md-6')=>`<div class="${col}"><label class="form-label" for="o_${i}">${l}</label>${c}</div>`;
  const I=(i,v='',t='text',x='')=>`<input class="form-control" id="o_${i}" type="${t}" value="${esc(v)}" ${x}>`;
  const S2=(i,op,v)=>`<select class="form-select" id="o_${i}">${op.map(x=>`<option ${x===v?'selected':''}>${x}</option>`).join('')}</select>`;
- $('#mCorpo').innerHTML='<div class="row g-3">'+
+ $('#mCorpo').innerHTML=(o.aprovacao?bannerAprov(o):'')+'<div class="row g-3">'+
   F('cliente','Cliente',I('cliente',o.cliente,'text','list="dl_oc" autocomplete="off"')+`<datalist id="dl_oc">${D.clientes.map(x=>`<option value="${esc(x.nome)}">`).join('')}</datalist>`)+F('servico','Título do serviço',I('servico',o.servico))+
   F('local','Local do serviço',I('local',o.local))+F('responsavel','Responsável pelo orçamento',I('responsavel',o.responsavel))+
   `<div class="col-12"><span class="form-label d-block">Itens (mão de obra, materiais e equipamentos)</span><div class="table-responsive"><table class="table table-sm"><thead><tr><th>Descrição</th><th>Tipo</th><th>Un.</th><th>Qtd.</th><th>Valor unit. (R$)</th><th></th></tr></thead><tbody id="orcItens">${it.map(orcLinha).join('')}</tbody></table></div>${btn('oitem','+ Adicionar item')}</div>`+
   F('desconto','Desconto (R$)',I('desconto',o.desconto||0,'number','step="0.01" min="0"'))+'<div class="col-md-6"><span class="form-label d-block">Total</span><b class="fs-4" id="o_total"></b></div>'+
-  F('validade','Validade da proposta',I('validade',o.validade,'date'))+F('status','Situação',S2('status',['Novo','Em análise','Aprovado','Recusado'],o.status))+
-  F('inicio','Início previsto',I('inicio',o.inicio,'date'))+F('termino','Término previsto',I('termino',o.termino,'date'))+
+  F('validade','Validade da proposta',I('validade',o.validade,'date'))+F('status','Situação',S2('status',o.aprovacao?['Aprovado','Recusado']:['Novo','Em análise','Aprovado','Recusado'],o.status))+
+  aprovHtml(o)+F('inicio','Início previsto',I('inicio',o.inicio,'date'))+F('termino','Término previsto',I('termino',o.termino,'date'))+
   F('pagamento','Forma de pagamento',S2('pagamento',['À vista','Parcelado','Entrada + saldo','Outra'],o.pagamento))+F('condPag','Condições (prazos, parcelas, juros)',I('condPag',o.condPag))+
   F('garantia','Garantia',I('garantia',o.garantia),'col-12')+F('obs','Observações',`<textarea class="form-control" id="o_obs" rows="3">${esc(o.obs)}</textarea>`,'col-12')+
   '</div><div class="text-danger small mt-2" id="o_erro" role="alert"></div>';
+ if(o.aprovacao){$$('#mCorpo input,#mCorpo select,#mCorpo textarea').forEach(el=>{if(el.id!=='o_obs'&&el.id!=='o_status')el.disabled=true});$$('#mCorpo [data-a="oitem"],#mCorpo [data-a="orm"]').forEach(b=>b.hidden=true)}
  orcTotal();modal().show()}
-function salvarOrc(){
+function salvarOrc0(){
  const v=i=>$('#o_'+i).value.trim(),itens=lerItens().filter(x=>x.desc||x.valor),err=$('#o_erro');
  const e=!v('cliente')?'Informe o cliente.':!v('servico')?'Informe o título do serviço.':!itens.length?'Adicione pelo menos um item.':itens.some(x=>!x.desc)?'Todos os itens precisam de descrição.':(v('inicio')&&v('termino')&&v('termino')<v('inicio'))?'O término não pode ser antes do início.':'';
  if(e){err.textContent=e;return}
@@ -305,7 +306,7 @@ function salvarOrc(){
 ACOES.oitem=async()=>{$('#orcItens').insertAdjacentHTML('beforeend',orcLinha({tipo:'Mão de obra',un:'un',qtd:1}))};
 ACOES.orm=async({e})=>{e.target.closest('tr').remove();orcTotal()};
 document.addEventListener('input',e=>{if(e.target.closest&&(e.target.closest('#orcItens')||e.target.id==='o_desconto'))orcTotal()});
-SPEC.orcamentos.extra=r=>btn('pdf','PDF',`data-id="${r.id}"`)+' '+(r.status==='Aprovado'&&ativo('financeiro')?btn('cobrar','Cobrar',`data-id="${r.id}"`)+' ':'')+(r.status==='Aprovado'&&ativo('os')&&!D.os.some(x=>x.orcId===r.id)?btn('gerarOS','Gerar OS',`data-id="${r.id}"`)+' ':'');
+SPEC.orcamentos.extra=r=>btn('pdf','PDF',`data-id="${r.id}"`)+' '+(r.status==='Aprovado'&&ativo('financeiro')?btn('cobrar','Cobrar',`data-id="${r.id}"`)+' ':'')+(r.status==='Aprovado'&&ativo('os')&&!D.os.some(x=>x.orcId===r.id)?btn('gerarOS','Gerar OS',`data-id="${r.id}"`)+' ':'')+(r.status==='Aprovado'&&r.aprovacao?btn('aditivo','Aditivo',`data-id="${r.id}"`)+' ':'');
 SPEC.orcamentos.avisos=()=>{const p=D.orcamentos.filter(o=>['Novo','Em análise'].includes(o.status)).length;return p?[{t:`${p} orçamento(s) aguardando resposta`,m:'orcamentos',b:'#D98E04'}]:[]};
 function pdf(id){
  const o=D.orcamentos.find(x=>x.id===id),w=window.open('','_blank');
@@ -316,7 +317,7 @@ function pdf(id){
  const sec=tp=>{const l=it.filter(x=>x.tipo===tp);return l.length?`<tr class="t"><td colspan="5">${tp}</td></tr>`+l.map(x=>`<tr><td>${esc(x.desc)}</td><td>${esc(x.un)}</td><td>${x.qtd}</td><td>${brl(x.valor)}</td><td>${brl(x.qtd*x.valor)}</td></tr>`).join(''):''};
  w.document.write(`<!doctype html><meta charset="utf-8"><title>Orçamento ${numOrc(o)}</title><style>body{font:15px system-ui,sans-serif;margin:2.5rem;color:#1E2430}h1{color:#1F3A5F;margin:.2rem 0}table{width:100%;border-collapse:collapse;margin:1rem 0}td,th{border-bottom:1px solid #ccc;padding:.45rem;text-align:left}.t td{background:#eef1f5;font-weight:700}.d{text-align:right}p{margin:.2rem 0}.ass{display:flex;gap:3rem;margin-top:4rem}.ass div{flex:1;border-top:1px solid #333;padding-top:.3rem;text-align:center}</style>
  <div style="display:flex;justify-content:space-between;gap:1rem">${logo}<div style="text-align:right"><b>${esc(P.empresa)}</b>${P.fantasia?' ('+esc(P.fantasia)+')':''}<br>${P.documento?'CNPJ/CPF: '+esc(P.documento)+'<br>':''}${esc(P.endereco||'')}<br>${esc(P.telefone||'')} ${esc(P.email||'')}</div></div>
- <h1>Orçamento Nº ${numOrc(o)}</h1><p>Emitido em ${dt(o.criadoEm||hojeISO())} · Válido até ${o.validade?dt(o.validade):'—'} · Situação: ${esc(o.status)}</p><hr>
+ <h1>Orçamento Nº ${numOrc(o)}</h1><p>Emitido em ${dt(o.criadoEm||hojeISO())} · Válido até ${o.validade?dt(o.validade):'—'} · Situação: ${esc(o.status)}</p>${o.aprovacao?`<p><b>Aprovado em</b> ${dtHora(o.aprovacao.quando)} por ${esc(o.aprovacao.porQuem)} (${esc(o.aprovacao.meio)}). Registrado por ${esc(o.aprovacao.registradoPor)}.</p>`:''}<hr>
  <p><b>Cliente:</b> ${esc(o.cliente)}${c.documento?' · CPF/CNPJ: '+esc(c.documento):''}${c.telefone?' · '+esc(c.telefone):''}</p>${lin('Serviço',o.servico)}${lin('Local',o.local)}
  <table><tr><th>Descrição</th><th>Un.</th><th>Qtd.</th><th>Unitário</th><th>Total</th></tr>${TIPOS_ITEM.map(sec).join('')}</table>
  <p class="d">Subtotal: ${brl(subOrc(o))}</p>${o.desconto?`<p class="d">Desconto: − ${brl(o.desconto)}</p>`:''}<h2 class="d">Total: ${brl(totalOrc(o))}</h2>
@@ -356,7 +357,7 @@ function vPonto(){
  const linhas=diasMes(pontoMes).map(iso=>{const x=linhaPonto(f,iso),wd=new Date(iso+'T00:00:00').getDay(),d=iso.slice(8),inp=(k,tp,v,ex='')=>`<td><input class="form-control form-control-sm pt-in" type="${tp}" data-k="${k}" data-d="${iso}" value="${esc(v??'')}" ${ex} aria-label="${k} dia ${d}"></td>`;
   return `<tr data-d="${iso}" class="${wd===0||wd===6?'fds':''}"><td>${d} <span class="text-secondary">${DIAS[wd]}</span></td>${inp('entrada','time',x.r.entrada)}${inp('saida','time',x.r.saida)}${inp('intervalo','number',x.r.intervalo??60,'min="0" max="600" step="5"')}<td class="pt-trab">${x.t==null?'—':fmtH(x.t)}</td><td class="pt-saldo">${x.saldo==null?'—':fmtH(x.saldo)}</td></tr>`}).join('');
  return `<div class="d-flex flex-wrap align-items-end gap-3 mb-3"><div><label class="form-label small mb-1" for="ptFunc">Funcionário</label><select class="form-select form-select-sm" id="ptFunc">${D.rh.map(x=>`<option value="${esc(x.id)}" ${x.id===pontoFunc?'selected':''}>${esc(x.nome)}</option>`).join('')}</select></div><div><label class="form-label small mb-1" for="ptMes">Mês</label><input class="form-control form-control-sm" id="ptMes" type="month" value="${pontoMes}"></div>${btn('bater','Bater ponto agora','','btn-reune')}${btn('ptcsv','Exportar espelho (CSV)')}</div>
- <p class="small text-secondary">Jornada de ${esc(f.jornada||8)}h por dia útil (altere em Editar funcionário). O intervalo padrão é de 60 minutos. Turnos que viram a noite ainda não são calculados.</p><div id="ptResumo">${resumoPonto(f)}</div>
+ <p class="small text-secondary">Jornada de ${esc(f.jornada||8)}h por dia útil (altere em Editar funcionário). O intervalo padrão é de 60 minutos. Turnos que viram a noite ainda não são calculados.</p><div class="alert alert-warning small"><b>Controle interno de horas.</b> Este espelho não substitui um sistema de registro de ponto que atenda à Portaria MTP 671/2021 (comprovante ao trabalhador, arquivo de jornada e certificação). Confirme com seu contador.</div><div id="ptResumo">${resumoPonto(f)}</div>
  <div class="table-responsive"><table class="table tabela"><thead><tr><th>Dia</th><th>Entrada</th><th>Saída</th><th>Intervalo (min)</th><th>Trabalhado</th><th>Saldo</th></tr></thead><tbody>${linhas}</tbody></table></div>`}
 SPEC.rh.vista=()=>{
  const tabs=`<ul class="nav nav-tabs mb-3"><li class="nav-item"><button class="nav-link ${rhAba==='func'?'active':''}" data-a="raba" data-aba="func">Funcionários</button></li><li class="nav-item"><button class="nav-link ${rhAba==='ponto'?'active':''}" data-a="raba" data-aba="ponto">Ponto</button></li></ul>`;
@@ -371,7 +372,7 @@ ACOES.bater=async()=>{
  pontoMes=iso.slice(0,7);salvar();rota()};
 ACOES.ptcsv=async()=>{
  const f=D.rh.find(x=>x.id===pontoFunc);if(!f)return;
- baixar(`ponto-${f.nome.replace(/\s+/g,'-').toLowerCase()}-${pontoMes}.csv`,toCSV([['Data','Dia','Entrada','Saída','Intervalo (min)','Trabalhado','Saldo'],...diasMes(pontoMes).map(iso=>{const x=linhaPonto(f,iso);return [dt(iso),DIAS[new Date(iso+'T00:00:00').getDay()],x.r.entrada||'',x.r.saida||'',x.r.intervalo??60,x.t==null?'':fmtH(x.t),x.saldo==null?'':fmtH(x.saldo)]})]))};
+ baixar(`ponto-${f.nome.replace(/\s+/g,'-').toLowerCase()}-${pontoMes}.csv`,toCSV([['Data','Dia','Entrada','Saída','Intervalo (min)','Trabalhado','Saldo'],...diasMes(pontoMes).map(iso=>{const x=linhaPonto(f,iso);return [dt(iso),DIAS[new Date(iso+'T00:00:00').getDay()],x.r.entrada||'',x.r.saida||'',x.r.intervalo??60,x.t==null?'':fmtH(x.t),x.saldo==null?'':fmtH(x.saldo)]}),[],['Controle interno de horas. Não substitui o registro de ponto exigido pela Portaria MTP 671/2021.']]))};
 document.addEventListener('change',e=>{
  const el=e.target;
  if(el.id==='ptFunc'){pontoFunc=el.value;rota();return}
@@ -404,7 +405,7 @@ ACOES.osini=async({id})=>{const r=D.os.find(x=>x.id===id);r.status='Em andamento
 ACOES.osfim=async({id})=>{const r=D.os.find(x=>x.id===id);r.status='Concluída';r.conclusao=hojeISO();salvar();rota()};
 ACOES.gerarOS=async({id})=>{
  const o=D.orcamentos.find(x=>x.id===id);if(D.os.some(x=>x.orcId===id)){alert('Este orçamento já tem uma ordem de serviço.');return}
- D.os.push({id:uid(),criadoEm:hojeISO(),...SPEC.os.aoCriar(),orcId:id,orcNum:o.num||'',cliente:o.cliente,servico:o.servico,local:o.local||'',responsavel:o.responsavel||'',prioridade:'Normal',status:'Aberta',abertura:hojeISO(),prazo:o.termino||'',obs:o.obs||'',itens:itensOrc(o).map(i=>({desc:i.desc,tipo:i.tipo,un:i.un,qtd:i.qtd}))});
+ D.os.push({id:uid(),criadoEm:hojeISO(),...SPEC.os.aoCriar(),orcId:id,orcNum:o.num||'',orcAprov:o.aprovacao?`${dtHora(o.aprovacao.quando)} · ${o.aprovacao.meio} · ${o.aprovacao.porQuem}`:'',cliente:o.cliente,servico:o.servico,local:o.local||'',responsavel:o.responsavel||'',prioridade:'Normal',status:'Aberta',abertura:hojeISO(),prazo:o.termino||'',obs:o.obs||'',itens:itensOrc(o).map(i=>({desc:i.desc,tipo:i.tipo,un:i.un,qtd:i.qtd}))});
  salvar();alert('Ordem de serviço criada. Você a encontra no módulo Ordens de serviço.');rota()};
 ACOES.osimp=async({id})=>{
  const o=D.os.find(x=>x.id===id),w=window.open('','_blank');if(!w){alert('Permita pop-ups para imprimir.');return}
@@ -414,7 +415,7 @@ ACOES.osimp=async({id})=>{
  <h1>Ordem de Serviço Nº ${numOS(o)}</h1><p>Aberta em ${dt(o.abertura||o.criadoEm)} · Prazo: ${o.prazo?dt(o.prazo):'—'} · Prioridade: ${esc(o.prioridade||'Normal')} · Situação: ${esc(o.status)}${o.orcNum?' · Orçamento Nº '+String(o.orcNum).padStart(4,'0'):''}</p><hr>
  <p><b>Cliente:</b> ${esc(o.cliente)}${c.telefone?' · '+esc(c.telefone):''}</p>${lin('Local',o.local)}${lin('Responsável pela execução',o.responsavel)}${lin('Serviço',o.servico)}
  ${(o.itens||[]).length?`<table><tr><th>Item</th><th>Tipo</th><th>Un.</th><th>Qtd.</th><th>Conferido</th></tr>${o.itens.map(i=>`<tr><td>${esc(i.desc)}</td><td>${esc(i.tipo)}</td><td>${esc(i.un)}</td><td>${i.qtd}</td><td>☐</td></tr>`).join('')}</table>`:''}
- ${lin('Observações',o.obs)}<p style="margin-top:1.2rem">Executado em ____/____/______ &nbsp; Horário: ____:____ às ____:____</p>
+ ${lin('Autorização do cliente (orçamento aprovado em)',o.orcAprov)}${lin('Observações',o.obs)}<p style="margin-top:1.2rem">Executado em ____/____/______ &nbsp; Horário: ____:____ às ____:____</p>
  <div class="ass"><div>${esc(o.responsavel||'Responsável pela execução')}</div><div>${esc(o.cliente)} (conferência)</div></div><script>onload=()=>print()<\/script>`);
  w.document.close()};
 
@@ -453,6 +454,97 @@ ACOES.salvarauto=async()=>{
  const n=id=>Math.max(0,Math.min(365,Math.floor(+$('#'+id).value||0)));
  P.auto={recorrencia:$('#a_recorrencia').checked,recusarVencidos:$('#a_recusar').checked,orcParadoDias:n('a_parado'),backupDias:n('a_backup')};
  salvarProjetos();alert('Automações salvas.');rota()};
+
+// Reúne | exportação em Excel (.xlsx), montada aqui mesmo, sem biblioteca externa
+const CRC=(()=>{const x=[];for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;x[n]=c>>>0}return x})();
+const crc32=b=>{let c=0xFFFFFFFF;for(let i=0;i<b.length;i++)c=CRC[(c^b[i])&255]^(c>>>8);return (c^0xFFFFFFFF)>>>0};
+const XMIME='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
+function zipar(arqs){
+ const enc=new TextEncoder(),partes=[],central=[],u16=v=>[v&255,(v>>8)&255],u32=v=>[v&255,(v>>8)&255,(v>>16)&255,(v>>>24)&255];let off=0;
+ arqs.forEach(([nome,txt])=>{const n=enc.encode(nome),d=enc.encode(txt),c=crc32(d);
+  const lh=[...u32(0x04034b50),...u16(20),...u16(0x0800),...u16(0),...u16(0),...u16(0x21),...u32(c),...u32(d.length),...u32(d.length),...u16(n.length),...u16(0)];
+  partes.push(new Uint8Array(lh),n,d);
+  central.push([...u32(0x02014b50),...u16(20),...u16(20),...u16(0x0800),...u16(0),...u16(0),...u16(0x21),...u32(c),...u32(d.length),...u32(d.length),...u16(n.length),...u16(0),...u16(0),...u16(0),...u16(0),...u32(0),...u32(off),...n]);
+  off+=lh.length+n.length+d.length});
+ const cd=new Uint8Array(central.flat()),fim=new Uint8Array([...u32(0x06054b50),...u16(0),...u16(0),...u16(arqs.length),...u16(arqs.length),...u32(cd.length),...u32(off),...u16(0)]);
+ return new Blob([...partes,cd,fim],{type:XMIME})}
+const colL=i=>{let s='';i++;while(i>0){const m=(i-1)%26;s=String.fromCharCode(65+m)+s;i=Math.floor((i-1)/26)}return s};
+const xe=s=>String(s).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g,'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function xmlSheet(linhas){
+ const larg=[];linhas.forEach(l=>l.forEach((v,i)=>{larg[i]=Math.min(60,Math.max(larg[i]||8,String(v??'').length+2))}));
+ const rows=linhas.map((l,r)=>`<row r="${r+1}">${l.map((v,i)=>{const ref=colL(i)+(r+1),s1=r===0?' s="1"':'';if(typeof v==='number'&&isFinite(v))return `<c r="${ref}"${s1}><v>${v}</v></c>`;const s=String(v??'');return s===''?'':`<c r="${ref}" t="inlineStr"${s1}><is><t xml:space="preserve">${xe(s)}</t></is></c>`}).join('')}</row>`).join('');
+ return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews>${larg.length?`<cols>${larg.map((w,i)=>`<col min="${i+1}" max="${i+1}" width="${w}" customWidth="1"/>`).join('')}</cols>`:''}<sheetData>${rows}</sheetData></worksheet>`}
+function xlsxBlob(abas){
+ const usados=[],nomes=abas.map(a=>{let n=(a.nome.replace(/[\[\]:*?\/\\]/g,' ').trim().slice(0,31))||'Planilha',k=2,b=n;while(usados.includes(n.toLowerCase()))n=b.slice(0,28)+' '+k++;usados.push(n.toLowerCase());return n});
+ const H='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>',NS='http://schemas.openxmlformats.org/spreadsheetml/2006/main',R='http://schemas.openxmlformats.org/officeDocument/2006/relationships',PR='http://schemas.openxmlformats.org/package/2006/relationships';
+ return zipar([
+  ['[Content_Types].xml',H+`<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>${abas.map((_,i)=>`<Override PartName="/xl/worksheets/sheet${i+1}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`).join('')}</Types>`],
+  ['_rels/.rels',H+`<Relationships xmlns="${PR}"><Relationship Id="rId1" Type="${R}/officeDocument" Target="xl/workbook.xml"/></Relationships>`],
+  ['xl/workbook.xml',H+`<workbook xmlns="${NS}" xmlns:r="${R}"><sheets>${nomes.map((n,i)=>`<sheet name="${xe(n)}" sheetId="${i+1}" r:id="rId${i+1}"/>`).join('')}</sheets></workbook>`],
+  ['xl/_rels/workbook.xml.rels',H+`<Relationships xmlns="${PR}">${abas.map((_,i)=>`<Relationship Id="rId${i+1}" Type="${R}/worksheet" Target="worksheets/sheet${i+1}.xml"/>`).join('')}<Relationship Id="rId${abas.length+1}" Type="${R}/styles" Target="styles.xml"/></Relationships>`],
+  ['xl/styles.xml',H+`<styleSheet xmlns="${NS}"><fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font></fonts><fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="2"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"/></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`],
+  ...abas.map((a,i)=>[`xl/worksheets/sheet${i+1}.xml`,xmlSheet(a.linhas)])])}
+const baixarXlsx=(nome,abas)=>baixar(nome,xlsxBlob(abas),XMIME);
+function linhasModulo(m){
+ const S=SPEC[m],c=S.campos,extra=m==='orcamentos';
+ const val=(x,r)=>{const v=r[x.k];return x.t==='number'?(v===''||v==null?'':+v):x.t==='date'?dt(v):(v??'')};
+ return [[...c.map(x=>x.l),...(extra?['Subtotal','Total']:[])],...D[m].map(r=>[...c.map(x=>val(x,r)),...(extra?[subOrc(r),totalOrc(r)]:[])])]}
+const planilhaLinhas=f=>[f.cab,...f.linhas.map(l=>f.cab.map((_,i)=>{const t=f.tipos[i],v=l[i]??'';if(ehNum(t)){const n=num(v);return n===null?v:n}return t==='Data'&&v?dt(v):v}))];
+ACOES.xlsx=async({m})=>baixarXlsx(`reune-${m}.xlsx`,[{nome:SPEC[m].nome,linhas:linhasModulo(m)}]);
+ACOES.fxlsx=async()=>{const f=D.planilhas.find(x=>x.id===folhaId);garantir(f);baixarXlsx(`${f.nome}.xlsx`,[{nome:f.nome,linhas:planilhaLinhas(f)}])};
+ACOES.xlsxtudo=async()=>{
+ const abas=P.modulos.filter(ativo).filter(m=>SPEC[m].campos).map(m=>({nome:SPEC[m].nome,linhas:linhasModulo(m)}));
+ if(ativo('orcamentos'))abas.push({nome:'Itens dos orçamentos',linhas:[['Nº','Cliente','Descrição','Tipo','Un.','Qtd.','Valor unit.','Total'],...D.orcamentos.flatMap(o=>itensOrc(o).map(i=>[numOrc(o),o.cliente,i.desc,i.tipo,i.un,+i.qtd||0,+i.valor||0,(+i.qtd||0)*(+i.valor||0)]))]});
+ if(ativo('rh')&&D.ponto.length)abas.push({nome:'Ponto',linhas:[['Funcionário','Data','Entrada','Saída','Intervalo (min)','Trabalhado (min)'],...D.ponto.slice().sort((a,b)=>a.data.localeCompare(b.data)).map(p=>{const f=D.rh.find(x=>x.id===p.func);return [f?f.nome:'(excluído)',dt(p.data),p.entrada||'',p.saida||'',p.intervalo??60,trab(p)??'']})]});
+ if(ativo('planilhas'))D.planilhas.forEach(f=>{garantir(f);abas.push({nome:'Planilha '+f.nome,linhas:planilhaLinhas(f)})});
+ if(!abas.length){alert('Não há dados para exportar.');return}
+ baixarXlsx(`reune-${P.id}-${hojeISO()}.xlsx`,abas)};
+
+// Reúne | aprovação do orçamento (registro, trava dos valores e aditivo)
+const dtHora=q=>new Date(q).toLocaleString('pt-BR');
+const usuarioAtual=()=>{try{return JSON.parse(sessionStorage.getItem('reune-usuario'))||{nome:'—',perfil:''}}catch(e){return {nome:'—',perfil:''}}};
+function aprovHtml(o){
+ if(o.aprovacao)return '';
+ return `<div class="col-12 ${o.status==='Aprovado'?'':'d-none'}" id="boxAprov"><div class="aviso-acesso"><b>Registro da aprovação</b><div class="row g-2 mt-1"><div class="col-md-6"><label class="form-label" for="o_meio">Como o cliente aprovou</label><select class="form-select" id="o_meio">${['WhatsApp','E-mail','Assinatura no orçamento','Verbalmente','Outro'].map(x=>`<option>${x}</option>`).join('')}</select></div><div class="col-md-6"><label class="form-label" for="o_quem">Quem aprovou (nome)</label><input class="form-control" id="o_quem" value="${esc(o.cliente)}" maxlength="80"></div></div><p class="small mb-0 mt-2">Depois de aprovado, os valores ficam travados. Mudanças viram um aditivo.</p></div></div>`}
+const bannerAprov=o=>`<div class="alert alert-success"><b>Orçamento aprovado</b> em ${dtHora(o.aprovacao.quando)} por ${esc(o.aprovacao.porQuem)} (${esc(o.aprovacao.meio)}). Registrado por ${esc(o.aprovacao.registradoPor)}.${o.aprovacao.cancelada?` <b>Cancelado em ${dtHora(o.aprovacao.cancelada.quando)} por ${esc(o.aprovacao.cancelada.por)}.</b>`:''}<br>Itens e valores estão travados. Para mudar algo, use o botão <b>Aditivo</b> na lista. Aqui você só altera as observações ou cancela (Recusado).</div>`;
+function salvarOrc(){
+ const r=ctx.id?D.orcamentos.find(x=>x.id===ctx.id):null,st=$('#o_status').value;
+ if(r&&r.aprovacao){
+  r.obs=$('#o_obs').value.trim();
+  if(st==='Recusado'&&r.status!=='Recusado'){r.status='Recusado';r.aprovacao.cancelada={quando:new Date().toISOString(),por:usuarioAtual().nome}}
+  salvar();modal().hide();rota();return}
+ const precisa=st==='Aprovado';
+ if(precisa&&!$('#o_quem').value.trim()){$('#o_erro').textContent='Informe quem, da parte do cliente, aprovou o orçamento.';return}
+ const antes=D.orcamentos.length;$('#o_erro').textContent='';
+ salvarOrc0();
+ const ok=ctx.id?!$('#o_erro').textContent:D.orcamentos.length===antes+1;
+ if(precisa&&ok){const alvo=ctx.id?D.orcamentos.find(x=>x.id===ctx.id):D.orcamentos[D.orcamentos.length-1];
+  if(alvo&&alvo.status==='Aprovado'&&!alvo.aprovacao){const u=usuarioAtual();alvo.aprovacao={quando:new Date().toISOString(),registradoPor:u.nome,perfil:u.perfil,meio:$('#o_meio').value,porQuem:$('#o_quem').value.trim()};salvar();rota()}}}
+SPEC.orcamentos.fmt.status=r=>esc(r.status)+(r.aprovacao?`<small class="d-block text-secondary">${dtHora(r.aprovacao.quando)}</small>`:'');
+document.addEventListener('change',e=>{if(e.target.id==='o_status'){const b=$('#boxAprov');if(b)b.classList.toggle('d-none',e.target.value!=='Aprovado')}});
+ACOES.aditivo=async({id})=>{
+ const o=D.orcamentos.find(x=>x.id===id),n={id:uid(),num:proxNum(),criadoEm:hojeISO(),cliente:o.cliente,servico:'Aditivo ao orçamento Nº '+numOrc(o)+': '+o.servico,local:o.local||'',responsavel:o.responsavel||'',itens:[],desconto:0,validade:new Date(Date.now()+10*864e5).toLocaleDateString('sv'),status:'Novo',pagamento:o.pagamento||'À vista',condPag:'',garantia:o.garantia||'',obs:'',aditivoDe:o.id};
+ D.orcamentos.push(n);salvar();rota();abrirOrc(n.id)};
+
+// Reúne | restauração de backup (substitui os dados do projeto atual)
+function dadosBackup(o){
+ if(!o||typeof o!=='object'||!o.projeto||!o.dados||typeof o.dados!=='object')return null;
+ const r={};let ok=false;
+ Object.keys(D).forEach(k=>{const v=o.dados[k];if(Array.isArray(v)){ok=true;r[k]=v.filter(x=>x&&typeof x==='object'&&!Array.isArray(x)).map(x=>({...x,id:String(x.id??'').replace(/[^\w-]/g,'')||uid()}))}else r[k]=[]});
+ return ok?r:null}
+document.addEventListener('change',e=>{
+ if(e.target.id!=='fRest'||!e.target.files[0])return;
+ const arq=e.target.files[0];e.target.value='';
+ if(arq.size>8*1024*1024){alert('Arquivo grande demais para ser um backup do Reúne.');return}
+ const rd=new FileReader();
+ rd.onload=()=>{
+  let o;try{o=JSON.parse(String(rd.result))}catch(x){alert('Este arquivo não é um backup válido (o conteúdo não é JSON).');return}
+  const dados=dadosBackup(o);if(!dados){alert('Este arquivo não parece ser um backup do Reúne.');return}
+  const resumo=Object.entries(dados).filter(([,v])=>v.length).map(([k,v])=>`${v.length} em ${SPEC[k]?SPEC[k].nome:k}`).join(', ')||'nenhum registro';
+  if(!confirm(`Restaurar vai SUBSTITUIR todos os dados atuais deste projeto pelos do arquivo (${resumo}). Antes disso, será baixado um backup de segurança dos dados atuais. Continuar?`))return;
+  ACOES.bkp({});
+  setTimeout(()=>{Object.keys(D).forEach(k=>{D[k]=dados[k]||[]});salvar();alert('Backup restaurado.');rota()},400)};
+ rd.readAsText(arq)});
 
 // Reúne | módulo Documentos
 SPEC.docs={nome:'Documentos',item:'documento',cor:'--c-docs',
@@ -579,13 +671,13 @@ function vConfig(){
  ${Object.keys(SPEC).map(m=>`<div class="form-check"><input class="form-check-input" type="checkbox" id="m_${m}" value="${m}" ${P.modulos.includes(m)?'checked':''}><label class="form-check-label" for="m_${m}">${SPEC[m].nome}</label></div>`).join('')}
  <label class="form-label mt-3" for="cLogo">Logo da empresa (aparece no PDF do orçamento)</label><input class="form-control mb-1" id="cLogo" type="file" accept="image/png,image/jpeg"><div class="small text-secondary">${P.logo?'Já existe uma logo salva. Envie outra para trocar.':'PNG ou JPG, até 300 KB.'}</div><label class="form-label mt-3" for="cSenhaDono">Nova senha do Dono e RH (deixe em branco para manter)</label><input class="form-control mb-1" id="cSenhaDono" type="password" minlength="6" autocomplete="new-password">
  <label class="form-label mt-3" for="cSenha">Nova senha dos gerentes (deixe em branco para manter)</label><input class="form-control mb-3" id="cSenha" type="password" minlength="6" autocomplete="new-password">
- <div class="d-flex flex-wrap gap-2">${btn('salvarcfg','Salvar alterações','','btn-reune')}${btn('bkp','Baixar backup (JSON)')}</div><div class="text-danger small mt-2" id="cErro"></div></div>
+ <div class="d-flex flex-wrap gap-2">${btn('salvarcfg','Salvar alterações','','btn-reune')}${btn('bkp','Baixar backup (JSON)')}${btn('xlsxtudo','Exportar tudo (Excel)')}<label class="btn btn-outline-reune btn-sm mb-0">Restaurar backup<input type="file" id="fRest" accept=".json,application/json" hidden></label></div><div class="text-danger small mt-2" id="cErro"></div></div>
  <div class="col-lg-5"><h2 class="h5">Seus projetos</h2>${projetos.map(p=>`<div class="aviso" style="--b:var(${p.cor})">${esc(p.nomeEspaco)} ${p.id===P.id?'<span class="badge text-bg-secondary">atual</span>':btn('trocar','Abrir',`data-id="${p.id}"`)}</div>`).join('')}<a class="btn btn-outline-reune btn-sm" href="criar-projeto.html">Novo projeto</a></div></div>${formEmpresa()}${formAuto()}`;
 }
 
 
 ACOES.bkp=async({m,id,e})=>{P.ultimoBackup=new Date().toISOString();salvarProjetos();
- baixar(`reune-backup-${P.id}.json`,JSON.stringify({projeto:{...P,gerente:{ativo:P.gerente.ativo}},dados:D},null,2),'application/json');
+ baixar(`reune-backup-${P.id}.json`,JSON.stringify({versao:1,geradoEm:new Date().toISOString(),projeto:{...P,gerente:{ativo:P.gerente.ativo},donoSenhaHash:undefined},dados:D},null,2),'application/json');
 };
 ACOES.trocar=async({m,id,e})=>{
  {localStorage.setItem('reune-projeto-ativo',id);sessionStorage.removeItem('reune-papel');location.reload()}
