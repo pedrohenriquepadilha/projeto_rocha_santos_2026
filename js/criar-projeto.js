@@ -160,8 +160,8 @@ async function salvar() {
     objetivo: v('objetivo'), modulos: marcados(),
     nomeEspaco: v('nomeEspaco'),
     cor: form.querySelector('input[name="cor"]:checked').value,
-    gerente: { ativo: temGerente.checked, senhaHash: senha ? await gerarHash(senha) : null },
-    donoSenhaHash: await gerarHash(document.getElementById('senhaDono').value),
+    gerente: { ativo: temGerente.checked, senhaHash: senha ? await hashSenha(senha) : null },
+    donoSenhaHash: await hashSenha(document.getElementById('senhaDono').value),
     criadoEm: new Date().toISOString()
   };
   try {

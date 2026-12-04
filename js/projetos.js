@@ -18,7 +18,7 @@
 
   // ===== Demonstração: tudo fictício, datas relativas a hoje =====
   async function criarDemo() {
-    const dono = await hash('demo123'), ger = await hash('gerente123');
+    const dono = await hashSenha('demo123'), ger = await hashSenha('gerente123');
     if (!dono) { alert('Abra o site pelo Live Server (127.0.0.1 ou localhost) para carregar a demonstração.'); return; }
     const iso = n => { const d = new Date(); d.setDate(d.getDate() + n); return d.toLocaleDateString('sv'); };
     const id = 'demo' + Date.now().toString(36), c = iso(-20);
@@ -102,6 +102,7 @@
         localStorage.setItem('reune-projetos', JSON.stringify(ler().filter(q => q.id !== id)));
         localStorage.removeItem('reune-dados-' + id);
         localStorage.removeItem('reune-acessos-' + id);
+        localStorage.removeItem('reune-lock-' + id);
         if (localStorage.getItem('reune-projeto-ativo') === id) localStorage.removeItem('reune-projeto-ativo');
         desenhar();
       }

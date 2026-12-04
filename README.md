@@ -43,7 +43,7 @@ HTML5, CSS3 (variáveis, modo escuro), JavaScript, [Bootstrap 5](https://getboot
 
 ## Limitações conhecidas
 
-- **Sem banco de dados:** os dados e as senhas (guardadas como hash SHA-256) ficam só no navegador de quem usa. Quem tem acesso ao navegador consegue ler ou alterar os dados.
+- **Sem banco de dados:** os dados e as senhas (guardadas com PBKDF2 e sal, com bloqueio após tentativas erradas e saída automática por inatividade) ficam só no navegador de quem usa. Quem tem acesso ao navegador consegue ler ou alterar os dados.
 - Não há login real, compartilhamento entre aparelhos nem envio de arquivos.
 - O **ponto** é um controle interno de horas e **não substitui** um sistema de registro que atenda à Portaria MTP 671/2021.
 - Os campos de orçamento seguem o que costuma ser exigido em serviços, mas **não são aconselhamento jurídico**.

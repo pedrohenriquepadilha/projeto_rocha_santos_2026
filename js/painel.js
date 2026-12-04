@@ -87,7 +87,7 @@ ACOES.edit=async({m,id,e})=>{
  abrirForm(m,id);
 };
 ACOES.del=async({m,id,e})=>{
- {if(confirm('Excluir este registro?')){D[m]=D[m].filter(x=>x.id!==id);salvar();rota()}}
+ {{const aviso=dependencias(m,id);if(confirm(aviso||'Excluir este registro?')){limparDependentes(m,id);D[m]=D[m].filter(x=>x.id!==id);salvar();rota()}}}
 };
 ACOES.csv=async({m,id,e})=>{
  {const S=SPEC[m];baixar(`reune-${m}.csv`,toCSV([S.campos.map(c=>c.l),...D[m].map(r=>S.campos.map(c=>r[c.k]))]))}
@@ -438,6 +438,7 @@ function executarAutomacoes(){
 function avisosAuto(){
  const a=AUTO(),r=[];
  if(a.orcParadoDias>0&&ativo('orcamentos'))D.orcamentos.filter(o=>['Novo','Em análise'].includes(o.status)&&o.criadoEm&&-dias(o.criadoEm)>=a.orcParadoDias).forEach(o=>r.push({t:`Orçamento ${numOrc(o)} de ${o.cliente} sem resposta há ${-dias(o.criadoEm)} dias`,m:'orcamentos',b:'#D98E04'}));
+ if(papel!=='gerente'){const u=usoArmazenamento()/LIMITE_ARM;if(u>=0.7)r.push({t:`O armazenamento do navegador está ${Math.round(u*100)}% cheio. Baixe um backup e apague o que não usa.`,m:'config',b:u>=0.85?'#dc3545':'#D98E04'})}
  if(a.backupDias>0&&papel!=='gerente'){const u=P.ultimoBackup,d=u?-dias(u.slice(0,10)):null;if(d===null||d>=a.backupDias)r.push({t:u?`Último backup há ${d} dias. Baixe um novo em Configurações.`:'Você ainda não fez backup dos dados. Baixe um em Configurações.',m:'config',b:'#dc3545'})}
  return r}
 function formAuto(){
@@ -545,6 +546,24 @@ document.addEventListener('change',e=>{
   ACOES.bkp({});
   setTimeout(()=>{Object.keys(D).forEach(k=>{D[k]=dados[k]||[]});salvar();alert('Backup restaurado.');rota()},400)};
  rd.readAsText(arq)});
+
+// Reúne | proteções: armazenamento do navegador e exclusão com dependências
+const LIMITE_ARM=5000000;
+function usoArmazenamento(){let c=0;try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);c+=k.length+(localStorage.getItem(k)||'').length}}catch(e){}return c}
+function formArmaz(){
+ const u=usoArmazenamento(),p=Math.min(100,Math.round(u/LIMITE_ARM*100)),mb=n=>(n/1e6).toLocaleString('pt-BR',{maximumFractionDigits:2});
+ return `<hr class="my-4"><h2 class="h4">Armazenamento</h2><p class="small text-secondary">Os dados ficam neste navegador, que guarda cerca de 5 MB por site. Baixe backups com frequência.</p><div class="progress mb-2" style="height:12px" role="progressbar" aria-label="Armazenamento em uso" aria-valuenow="${p}" aria-valuemin="0" aria-valuemax="100"><div class="progress-bar ${p>=85?'bg-danger':p>=70?'bg-warning':'bg-success'}" style="width:${p}%"></div></div><p class="small">Em uso: <b>${mb(u)} MB</b> de cerca de ${mb(LIMITE_ARM)} MB (${p}%).${P.logo?` A logo da empresa ocupa cerca de ${mb(P.logo.length)} MB.`:''}</p>`}
+function dependencias(m,id){
+ const r=D[m].find(x=>x.id===id);if(!r)return '';const L=[];
+ if(m==='clientes'){const n=String(r.nome||'').trim().toLowerCase(),is=x=>String(x.cliente||'').trim().toLowerCase()===n;
+  const a=D.orcamentos.filter(is).length,b=D.financeiro.filter(is).length,c=D.os.filter(is).length;
+  if(a)L.push(a+' orçamento(s)');if(b)L.push(b+' lançamento(s) financeiro(s)');if(c)L.push(c+' ordem(ns) de serviço');
+  return L.length?`Este cliente tem ${L.join(', ')}. Eles NÃO serão apagados e continuarão com o nome "${r.nome}", sem cadastro. Excluir mesmo assim?`:''}
+ if(m==='rh'){const p=D.ponto.filter(x=>x.func===id).length;return p?`Este funcionário tem ${p} registro(s) de ponto, que também serão APAGADOS. Excluir mesmo assim?`:''}
+ if(m==='orcamentos'){const o=D.os.filter(x=>x.orcId===id).length,f=D.financeiro.filter(x=>x.orcId===id).length;if(o)L.push(o+' ordem(ns) de serviço');if(f)L.push(f+' conta(s) a receber');
+  return (L.length||r.aprovacao)?`${r.aprovacao?'Este orçamento foi APROVADO e o registro da aprovação será perdido. ':''}${L.length?'Ele está ligado a '+L.join(' e ')+', que continuarão existindo. ':''}Excluir mesmo assim?`:''}
+ return ''}
+function limparDependentes(m,id){if(m==='rh')D.ponto=D.ponto.filter(x=>x.func!==id)}
 
 // Reúne | módulo Documentos
 SPEC.docs={nome:'Documentos',item:'documento',cor:'--c-docs',
@@ -669,10 +688,10 @@ function vConfig(){
  <span class="form-label d-block">Cor principal</span><div class="cores mb-3">${['--petroleo','--c-planilhas','--c-orcamentos','--c-rh','--c-docs','--c-agenda'].map(v=>`<label style="--c:var(${v})"><input type="radio" name="cCor" value="${v}" ${P.cor===v?'checked':''} aria-label="${v}"><span></span></label>`).join('')}</div>
  <span class="form-label d-block">Módulos (retirar só oculta, os dados continuam guardados)</span>
  ${Object.keys(SPEC).map(m=>`<div class="form-check"><input class="form-check-input" type="checkbox" id="m_${m}" value="${m}" ${P.modulos.includes(m)?'checked':''}><label class="form-check-label" for="m_${m}">${SPEC[m].nome}</label></div>`).join('')}
- <label class="form-label mt-3" for="cLogo">Logo da empresa (aparece no PDF do orçamento)</label><input class="form-control mb-1" id="cLogo" type="file" accept="image/png,image/jpeg"><div class="small text-secondary">${P.logo?'Já existe uma logo salva. Envie outra para trocar.':'PNG ou JPG, até 300 KB.'}</div><label class="form-label mt-3" for="cSenhaDono">Nova senha do Dono e RH (deixe em branco para manter)</label><input class="form-control mb-1" id="cSenhaDono" type="password" minlength="6" autocomplete="new-password">
- <label class="form-label mt-3" for="cSenha">Nova senha dos gerentes (deixe em branco para manter)</label><input class="form-control mb-3" id="cSenha" type="password" minlength="6" autocomplete="new-password">
+ <label class="form-label mt-3" for="cLogo">Logo da empresa (aparece no PDF do orçamento)</label><input class="form-control mb-1" id="cLogo" type="file" accept="image/png,image/jpeg"><div class="small text-secondary">${P.logo?'Já existe uma logo salva. Envie outra para trocar.':'PNG ou JPG, até 300 KB.'}</div><label class="form-label mt-3" for="cSenhaDono">Nova senha do Dono e RH (deixe em branco para manter)</label><input class="form-control mb-1" id="cSenhaDono" type="password" minlength="8" autocomplete="new-password">
+ <label class="form-label mt-3" for="cSenha">Nova senha dos gerentes (deixe em branco para manter)</label><input class="form-control mb-3" id="cSenha" type="password" minlength="8" autocomplete="new-password">
  <div class="d-flex flex-wrap gap-2">${btn('salvarcfg','Salvar alterações','','btn-reune')}${btn('bkp','Baixar backup (JSON)')}${btn('xlsxtudo','Exportar tudo (Excel)')}<label class="btn btn-outline-reune btn-sm mb-0">Restaurar backup<input type="file" id="fRest" accept=".json,application/json" hidden></label></div><div class="text-danger small mt-2" id="cErro"></div></div>
- <div class="col-lg-5"><h2 class="h5">Seus projetos</h2>${projetos.map(p=>`<div class="aviso" style="--b:var(${p.cor})">${esc(p.nomeEspaco)} ${p.id===P.id?'<span class="badge text-bg-secondary">atual</span>':btn('trocar','Abrir',`data-id="${p.id}"`)}</div>`).join('')}<a class="btn btn-outline-reune btn-sm" href="criar-projeto.html">Novo projeto</a></div></div>${formEmpresa()}${formAuto()}`;
+ <div class="col-lg-5"><h2 class="h5">Seus projetos</h2>${projetos.map(p=>`<div class="aviso" style="--b:var(${p.cor})">${esc(p.nomeEspaco)} ${p.id===P.id?'<span class="badge text-bg-secondary">atual</span>':btn('trocar','Abrir',`data-id="${p.id}"`)}</div>`).join('')}<a class="btn btn-outline-reune btn-sm" href="criar-projeto.html">Novo projeto</a></div></div>${formEmpresa()}${formArmaz()}${formAuto()}`;
 }
 
 
@@ -687,11 +706,11 @@ ACOES.salvarcfg=async({m,id,e})=>{
   const mods=$$('[id^="m_"]:checked').map(x=>x.value);
   if(!mods.length){$('#cErro').textContent='Mantenha pelo menos um módulo.';return}
   const s=$('#cSenha').value;
-  if(s&&s.length<6){$('#cErro').textContent='A senha precisa ter pelo menos 6 caracteres.';return}
+  if(s&&s.length<8){$('#cErro').textContent='A senha precisa ter pelo menos 8 caracteres.';return}
   P.nomeEspaco=$('#cNome').value.trim()||P.nomeEspaco;P.cor=$('input[name="cCor"]:checked').value;P.modulos=mods;
-  if(s){P.gerente={ativo:true,senhaHash:await gerarHash(s)}}
+  if(s){P.gerente={ativo:true,senhaHash:await hashSenha(s)}}
   const sd=$('#cSenhaDono').value;
-  if(sd){if(sd.length<6){$('#cErro').textContent='A senha do Dono e RH precisa ter pelo menos 6 caracteres.';return}P.donoSenhaHash=await gerarHash(sd)}
+  if(sd){if(sd.length<8){$('#cErro').textContent='A senha do Dono e RH precisa ter pelo menos 8 caracteres.';return}P.donoSenhaHash=await hashSenha(sd)}
   const arq=$('#cLogo').files[0];
   if(arq){if(!/^image\/(png|jpeg)$/.test(arq.type)||arq.size>300*1024){$('#cErro').textContent='A logo precisa ser PNG ou JPG com até 300 KB.';return}
    P.logo=await new Promise(ok=>{const r=new FileReader();r.onload=()=>ok(r.result);r.readAsDataURL(arq)})}
@@ -728,6 +747,9 @@ function iniciar(nome,perfil){
  papel=perfil==='gerente'?'gerente':'dono';
  sessionStorage.setItem('reune-papel',papel);sessionStorage.setItem('reune-usuario',JSON.stringify({nome,perfil,projeto:P.id}));
  $('#entrada').hidden=true;aplicar();$('#nomeEspaco').textContent=P.nomeEspaco+' · '+nome+' ('+PERFIS[perfil]+')';executarAutomacoes();rota()}
+const KL='reune-lock-'+P.id;
+const lerLock=()=>{try{return JSON.parse(localStorage.getItem(KL)||'{}')}catch(e){return {}}};
+const salvarLock=o=>{try{localStorage.setItem(KL,JSON.stringify(o))}catch(e){}};
 function mostrarEntrada(){
  const sel=$('#entPerfil');$('#entrada').hidden=false;$('#entEspaco').textContent=P.nomeEspaco;
  if(!P.gerente.ativo)sel.querySelector('[value="gerente"]').remove();
@@ -737,11 +759,18 @@ function mostrarEntrada(){
  $('#entForm').onsubmit=async e=>{e.preventDefault();
   const nome=$('#entNome').value.trim(),perfil=sel.value,s=$('#entSenha').value,err=$('#entErro');
   if(nome.length<3){err.textContent='Informe seu nome completo.';return}
-  const h=await gerarHash(s);
-  if(!h){err.textContent='Abra o site pelo Live Server (endereço 127.0.0.1 ou localhost) para usar senhas.';return}
-  if(nova()){if(s.length<6||s!==$('#entSenha2').value){err.textContent='Crie uma senha de pelo menos 6 caracteres e repita igual.';return}P.donoSenhaHash=h;salvarProjetos()}
-  else if(h!==(perfil==='gerente'?P.gerente.senhaHash:P.donoSenhaHash)){registrar(nome,perfil,false);err.textContent='Senha incorreta.';return}
-  registrar(nome,perfil,true);iniciar(nome,perfil)}}
+  const lk=lerLock();
+  if(lk.ate>Date.now()){err.textContent=`Muitas tentativas erradas. Tente de novo em ${Math.ceil((lk.ate-Date.now())/60000)} min.`;return}
+  if(!(window.crypto&&crypto.subtle)){err.textContent='Abra o site pelo Live Server (endereço 127.0.0.1 ou localhost) para usar senhas.';return}
+  if(nova()){if(s.length<8||s!==$('#entSenha2').value){err.textContent='Crie uma senha de pelo menos 8 caracteres e repita igual.';return}P.donoSenhaHash=await hashSenha(s);salvarProjetos()}
+  else{
+   const alvo=perfil==='gerente'?P.gerente.senhaHash:P.donoSenhaHash;
+   if(!(await confereSenha(s,alvo))){
+    registrar(nome,perfil,false);lk.n=(lk.n||0)+1;
+    if(lk.n>=5){lk.n=0;lk.ate=Date.now()+5*60000;err.textContent='Muitas tentativas erradas. Acesso bloqueado por 5 minutos.'}else err.textContent=`Senha incorreta. Restam ${5-lk.n} tentativa(s).`;
+    salvarLock(lk);return}
+   if(hashLegado(alvo)){const nh=await hashSenha(s);if(perfil==='gerente')P.gerente.senhaHash=nh;else P.donoSenhaHash=nh;salvarProjetos()}}
+  salvarLock({n:0,ate:0});registrar(nome,perfil,true);iniciar(nome,perfil)}}
 function vFrequencia(){
  const a=lerAc(),R={},f=q=>new Date(q).toLocaleString('pt-BR');
  a.filter(x=>x.ok).forEach(x=>{const k=x.nome.toLowerCase()+'|'+x.perfil;const r=R[k]||(R[k]={nome:x.nome,perfil:x.perfil,n:0,ult:''});r.n++;r.ult=x.quando});
@@ -754,3 +783,10 @@ aplicar();
 const U=(()=>{try{return JSON.parse(sessionStorage.getItem('reune-usuario')||'null')}catch(e){return null}})();
 if(papel&&U&&U.projeto===P.id){$('#nomeEspaco').textContent=P.nomeEspaco+' · '+U.nome+' ('+PERFIS[U.perfil]+')';executarAutomacoes();rota()}
 else{papel=null;sessionStorage.removeItem('reune-papel');mostrarEntrada()}
+
+// ===== Sessão: sai sozinha após 30 minutos sem uso =====
+let ultimoAtivo=Date.now();
+function verificarInatividade(){
+ if(papel&&Date.now()-ultimoAtivo>30*60*1000){sessionStorage.removeItem('reune-papel');sessionStorage.removeItem('reune-usuario');alert('Sessão encerrada por inatividade. Entre novamente.');location.reload()}}
+['click','keydown','touchstart','mousemove'].forEach(ev=>document.addEventListener(ev,()=>{ultimoAtivo=Date.now()},{passive:true}));
+setInterval(verificarInatividade,30000);
